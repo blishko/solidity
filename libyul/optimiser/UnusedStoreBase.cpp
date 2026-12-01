@@ -102,7 +102,6 @@ void UnusedStoreBase<ActiveStoresKeyType>::operator()(ForLoop const& _forLoop)
 
 	ActiveStores zeroRuns{m_activeStores};
 
-	beforeLoopBody(_forLoop);
 	(*this)(_forLoop.body);
 	merge(m_activeStores, std::move(m_forLoopInfo.pendingContinueStmts));
 	m_forLoopInfo.pendingContinueStmts = {};
@@ -115,7 +114,7 @@ void UnusedStoreBase<ActiveStoresKeyType>::operator()(ForLoop const& _forLoop)
 		// Do the second run only for small nesting depths to avoid horrible runtime.
 		ActiveStores oneRun{m_activeStores};
 
-		beforeLoopBody(_forLoop);
+		beforeSecondLoopRun(_forLoop);
 		(*this)(_forLoop.body);
 
 		merge(m_activeStores, std::move(m_forLoopInfo.pendingContinueStmts));

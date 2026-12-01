@@ -137,15 +137,15 @@ void UnusedStoreEliminator::operator()(FunctionDefinition const& _functionDefini
 	UnusedStoreBase::operator()(_functionDefinition);
 }
 
-void UnusedStoreEliminator::beforeLoopBody(ForLoop const& _forLoop)
+void UnusedStoreEliminator::beforeSecondLoopRun(ForLoop const& _forLoop)
 {
 	if (activeMemoryStores().empty() && activeStorageStores().empty())
 		return;
 
 	// Variables declared inside the loop have the same name but a different value in each iteration.
-	// The location of a store that is still active here might refer to such a variable. It was valid
-	// in the iteration in which the store was executed, but cannot be compared to the operations
-	// of the following iterations, so we have to assume that the store is used.
+	// The location of a store that is still active at the back edge might refer to such a variable.
+	// It was valid in the iteration in which the store was executed, but cannot be compared to the
+	// operations of the following iterations, so we have to assume that the store is used.
 	std::set<YulName> const declaredInLoop =
 		NameCollector(_forLoop.body, NameCollector::OnlyVariables).names() +
 		NameCollector(_forLoop.post, NameCollector::OnlyVariables).names();
