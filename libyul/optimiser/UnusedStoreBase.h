@@ -71,6 +71,10 @@ protected:
 	/// This function is called right before the scoped restore of the function definition.
 	virtual void finalizeFunctionDefinition(FunctionDefinition const& /*_functionDefinition*/) {}
 
+	/// This function is called right before each visit of the body of a for loop,
+	/// i.e. at the loop head, where control flow from the loop entry and all previous iterations joins.
+	virtual void beforeLoopBody(ForLoop const& /*_forLoop*/) {}
+
 	/// Joins the assignment mapping of @a _source into @a _target according to the rules laid out
 	/// above.
 	/// Will destroy @a _source.
