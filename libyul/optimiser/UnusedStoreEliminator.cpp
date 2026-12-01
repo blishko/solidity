@@ -394,10 +394,10 @@ bool UnusedStoreEliminator::knownCovered(
 {
 	if (_covered.location != _covering.location)
 		return false;
-	if (
-		(_covered.start && _covered.start == _covering.start) &&
-		(_covered.length && _covered.length == _covering.length)
-	)
+	bool const sameStart =
+		_covered.start && _covering.start &&
+		m_knowledgeBase.differenceIfKnownConstant(*_covered.start, *_covering.start) == u256(0);
+	if (sameStart && (_covered.length && _covered.length == _covering.length))
 		return true;
 	if (_covered.location == Location::Memory)
 	{
@@ -410,7 +410,7 @@ bool UnusedStoreEliminator::knownCovered(
 			return false;
 		std::optional<u256> coveredLength = lengthValue(*_covered.length);
 		std::optional<u256> coveringLength = lengthValue(*_covering.length);
-		if (*_covered.start == *_covering.start)
+		if (sameStart)
 			if (coveredLength && coveringLength && *coveredLength <= *coveringLength)
 				return true;
 		std::optional<u256> coveredStart = m_knowledgeBase.valueIfKnownConstant(*_covered.start);
