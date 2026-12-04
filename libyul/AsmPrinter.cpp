@@ -310,10 +310,11 @@ std::string AsmPrinter::formatDebugData(langutil::DebugData::ConstPtr const& _de
 	if (!_debugData || m_debugInfoSelection.none())
 		return "";
 
-	std::vector<std::string> items;
+	// NOTE: This is called for every node, so the comment is built directly rather than by joining a list.
+	std::string commentBody;
 	if (auto id = _debugData->astID)
 		if (m_debugInfoSelection.astID)
-			items.emplace_back("@ast-id " + std::to_string(*id));
+			commentBody = "@ast-id " + std::to_string(*id);
 
 	if (
 		m_lastLocation != _debugData->originLocation &&
@@ -322,15 +323,16 @@ std::string AsmPrinter::formatDebugData(langutil::DebugData::ConstPtr const& _de
 	{
 		m_lastLocation = _debugData->originLocation;
 
-		items.emplace_back(formatSourceLocation(
+		if (!commentBody.empty())
+			commentBody += " ";
+		commentBody += formatSourceLocation(
 			_debugData->originLocation,
 			m_nameToSourceIndex,
 			m_debugInfoSelection,
 			m_soliditySourceProvider
-		));
+		);
 	}
 
-	std::string commentBody = joinHumanReadable(items, " ");
 	if (commentBody.empty())
 		return "";
 	else
