@@ -92,6 +92,8 @@ public:
 	);
 
 private:
+	/// @returns a line break followed by the indentation of the block currently being printed.
+	std::string newLine() const;
 	std::string formatNameWithDebugData(NameWithDebugData _variable);
 	std::string formatDebugData(langutil::DebugData::ConstPtr const& _debugData, bool _statement);
 	template <class T>
@@ -104,6 +106,8 @@ private:
 	Dialect const& m_dialect;
 	std::map<std::string, unsigned> m_nameToSourceIndex;
 	langutil::SourceLocation m_lastLocation = {};
+	/// The number of blocks enclosing the code being printed.
+	size_t m_indentation = 0;
 	langutil::DebugInfoSelection m_debugInfoSelection = {};
 	langutil::CharStreamProvider const* m_soliditySourceProvider = nullptr;
 };

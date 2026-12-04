@@ -145,7 +145,7 @@ std::string AsmPrinter::operator()(FunctionDefinition const& _functionDefinition
 		);
 	}
 
-	return out + "\n" + (*this)(_functionDefinition.body);
+	return out + newLine() + (*this)(_functionDefinition.body);
 }
 
 std::string AsmPrinter::operator()(FunctionCall const& _functionCall)
@@ -169,9 +169,7 @@ std::string AsmPrinter::operator()(If const& _if)
 	out += "if " + std::visit(*this, *_if.condition);
 
 	std::string body = (*this)(_if.body);
-	char delim = '\n';
-	if (body.find('\n') == std::string::npos)
-		delim = ' ';
+	std::string const delim = body.find('\n') == std::string::npos ? " " : newLine();
 
 	return out + delim + body;
 }
@@ -186,9 +184,9 @@ std::string AsmPrinter::operator()(Switch const& _switch)
 	for (auto const& _case: _switch.cases)
 	{
 		if (!_case.value)
-			out += "\ndefault ";
+			out += newLine() + "default ";
 		else
-			out += "\ncase " + (*this)(*_case.value) + " ";
+			out += newLine() + "case " + (*this)(*_case.value) + " ";
 		out += (*this)(_case.body);
 	}
 	return out;
@@ -203,16 +201,16 @@ std::string AsmPrinter::operator()(ForLoop const& _forLoop)
 	std::string condition = std::visit(*this, *_forLoop.condition);
 	std::string post = (*this)(_forLoop.post);
 
-	char delim = '\n';
+	std::string delim = newLine();
 	if (
 		pre.size() + condition.size() + post.size() < 60 &&
 		pre.find('\n') == std::string::npos &&
 		post.find('\n') == std::string::npos
 	)
-		delim = ' ';
+		delim = " ";
 	return
 		locationComment +
-		("for " + std::move(pre) + delim + std::move(condition) + delim + std::move(post) + "\n") +
+		("for " + std::move(pre) + delim + std::move(condition) + delim + std::move(post) + newLine()) +
 		(*this)(_forLoop.body);
 }
 
@@ -238,17 +236,19 @@ std::string AsmPrinter::operator()(Block const& _block)
 
 	if (_block.statements.empty())
 		return locationComment + "{ }";
+	// The statements are printed already indented, so that a block does not need to indent its body afterwards,
+	// which would process the text of a statement again for every block it is nested in.
+	++m_indentation;
+	std::string const statementSeparator = newLine();
 	std::string body = boost::algorithm::join(
 		_block.statements | ranges::views::transform([&](auto&& _node) { return std::visit(*this, _node); }),
-		"\n"
+		statementSeparator
 	);
+	--m_indentation;
 	if (body.size() < 30 && body.find('\n') == std::string::npos)
 		return locationComment + "{ " + body + " }";
 	else
-	{
-		boost::replace_all(body, "\n", "\n    ");
-		return locationComment + "{\n    " + body + "\n}";
-	}
+		return locationComment + "{" + statementSeparator + body + newLine() + "}";
 }
 
 std::string AsmPrinter::formatNameWithDebugData(NameWithDebugData _variable)
@@ -336,6 +336,11 @@ std::string AsmPrinter::formatDebugData(langutil::DebugData::ConstPtr const& _de
 	else
 		return
 			_statement ?
-			"/// " + commentBody + "\n" :
+			"/// " + commentBody + newLine() :
 			"/** " + commentBody + " */ ";
+}
+
+std::string AsmPrinter::newLine() const
+{
+	return "\n" + std::string(4 * m_indentation, ' ');
 }
