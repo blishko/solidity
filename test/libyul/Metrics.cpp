@@ -41,10 +41,10 @@ namespace
 
 size_t codeSize(std::string const& _source, CodeWeights const _weights = {})
 {
-	YulStack yulStack = parseYul(_source);
-	solUnimplementedAssert(yulStack.parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
-	soltestAssert(!yulStack.hasErrors());
-	return CodeSize::codeSize(yulStack.parserResult()->code()->root(), _weights);
+	auto [frontend, yulStack] = parseYul(_source);
+	soltestAssert(yulStack);
+	solUnimplementedAssert(yulStack->parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
+	return CodeSize::codeSize(yulStack->parserResult()->code()->root(), _weights);
 }
 
 }

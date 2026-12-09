@@ -109,12 +109,12 @@ std::shared_ptr<Object> YulOptimizerTest::parse(
 	std::string const& _source
 )
 {
-	YulStack yulStack = parseYul(_source);
-	if (yulStack.hasErrors())
+	auto [frontend, yulStack] = parseYul(_source);
+	if (!yulStack)
 	{
-		printYulErrors(yulStack, _stream, _linePrefix, _formatted);
+		printYulErrors(frontend, frontend.errors(), _stream, _linePrefix, _formatted);
 		return nullptr;
 	}
 
-	return yulStack.parserResult();
+	return yulStack->parserResult();
 }

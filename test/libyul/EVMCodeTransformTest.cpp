@@ -59,15 +59,15 @@ TestCase::TestResult EVMCodeTransformTest::run(std::ostream& _stream, std::strin
 	settings.optimizeStackAllocation = m_stackOpt;
 	// Restrict to a single EVM version (the default one) as code generation
 	// can be different from version to version.
-	YulStack yulStack(
+	YulFrontend frontend(
 		CommonOptions::get().evmVersion(),
 		settings,
 		DebugInfoSelection::AllExceptExperimental()
 	);
-	yulStack.parseAndAnalyze("", m_source);
-	if (yulStack.hasErrors())
+	std::optional<YulStack> yulStack = frontend.parseAndAnalyze("", m_source);
+	if (!yulStack)
 	{
-		printYulErrors(yulStack, _stream, _linePrefix, _formatted);
+		printYulErrors(frontend, frontend.errors(), _stream, _linePrefix, _formatted);
 		return TestResult::FatalError;
 	}
 
@@ -76,7 +76,7 @@ TestCase::TestResult EVMCodeTransformTest::run(std::ostream& _stream, std::strin
 	try
 	{
 		EVMObjectCompiler::compile(
-			*yulStack.parserResult(),
+			*yulStack->parserResult(),
 			adapter,
 			m_stackOpt,
 			m_viaSSACFG

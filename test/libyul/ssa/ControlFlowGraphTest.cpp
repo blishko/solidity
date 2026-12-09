@@ -132,22 +132,22 @@ ControlFlowGraphTest::ControlFlowGraphTest(std::string const& _filename): TestCa
 
 TestCase::TestResult ControlFlowGraphTest::run(std::ostream& _stream, std::string const& _linePrefix, bool const _formatted)
 {
-	YulStack yulStack = parseYul(m_source);
-	solUnimplementedAssert(yulStack.parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
-
-	if (yulStack.hasErrors())
+	auto [frontend, yulStack] = parseYul(m_source);
+	if (!yulStack)
 	{
-		printYulErrors(yulStack, _stream, _linePrefix, _formatted);
+		printYulErrors(frontend, frontend.errors(), _stream, _linePrefix, _formatted);
 		return TestResult::FatalError;
 	}
 
-	auto const* evmDialect = dynamic_cast<EVMDialect const*>(&yulStack.dialect());
+	solUnimplementedAssert(yulStack->parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
+
+	auto const* evmDialect = dynamic_cast<EVMDialect const*>(&yulStack->dialect());
 	yulAssert(evmDialect);
 
 	std::unique_ptr<yul::ssa::ControlFlowGraphs> controlFlowGraphs = yul::ssa::SSACFGBuilder::build(
-		*yulStack.parserResult()->analysisInfo,
+		*yulStack->parserResult()->analysisInfo,
 		*evmDialect,
-		yulStack.parserResult()->code()->root(),
+		yulStack->parserResult()->code()->root(),
 		true
 	);
 	yul::ssa::transform::optimize(*controlFlowGraphs);

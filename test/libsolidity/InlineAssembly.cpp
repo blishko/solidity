@@ -59,27 +59,31 @@ std::optional<Error> parseAndReturnFirstError(
 	YulStack::Machine _machine = YulStack::Machine::EVM
 )
 {
-	YulStack stack(
+	YulFrontend frontend(
 		solidity::test::CommonOptions::get().evmVersion(),
 		solidity::frontend::OptimiserSettings::none(),
 		DebugInfoSelection::None()
 	);
-	bool success = stack.parseAndAnalyze("", _source);
-	if (success && _assemble)
-		stack.assemble(_machine);
+	std::optional<YulStack> stack = frontend.parseAndAnalyze("", _source);
+	ErrorList errors = frontend.errors();
+	if (stack && _assemble)
+	{
+		stack->assemble(_machine);
+		errors += stack->errors();
+	}
 	std::shared_ptr<Error const> error;
-	for (auto const& e: stack.errors())
+	for (auto const& e: errors)
 	{
 		if (_allowWarnings && e->type() == Error::Type::Warning)
 			continue;
 		if (error)
 			BOOST_FAIL(
 				"Found more than one error:\n" +
-				SourceReferenceFormatter::formatErrorInformation(stack.errors(), stack)
+				SourceReferenceFormatter::formatErrorInformation(errors, frontend)
 			);
 		error = e;
 	}
-	if (!success)
+	if (!stack)
 		BOOST_REQUIRE(error);
 	if (error)
 		return *error;
@@ -116,18 +120,19 @@ Error expectError(
 
 void parsePrintCompare(std::string const& _source, bool _canWarn = false)
 {
-	YulStack stack(
+	YulFrontend frontend(
 		solidity::test::CommonOptions::get().evmVersion(),
 		OptimiserSettings::none(),
 		DebugInfoSelection::None()
 	);
-	BOOST_REQUIRE(stack.parseAndAnalyze("", _source));
+	std::optional<YulStack> stack = frontend.parseAndAnalyze("", _source);
+	BOOST_REQUIRE(stack);
 	if (_canWarn)
-		BOOST_REQUIRE(!Error::containsErrors(stack.errors()));
+		BOOST_REQUIRE(!Error::containsErrors(frontend.errors()));
 	else
-		BOOST_REQUIRE(!Error::hasErrorsWarningsOrInfos(stack.errors()));
+		BOOST_REQUIRE(!Error::hasErrorsWarningsOrInfos(frontend.errors()));
 	std::string expectation = "object \"object\" {\n    code " + boost::replace_all_copy(_source, "\n", "\n    ") + "\n}\n";
-	BOOST_CHECK_EQUAL(stack.print(), expectation);
+	BOOST_CHECK_EQUAL(stack->print(), expectation);
 }
 
 }
@@ -202,14 +207,15 @@ BOOST_AUTO_TEST_CASE(print_string_literal_unicode)
 {
 	std::string source = "{ let x := \"\\u1bac\" }";
 	std::string parsed = "object \"object\" {\n    code { let x := \"\\xe1\\xae\\xac\" }\n}\n";
-	YulStack stack(
+	YulFrontend frontend(
 		solidity::test::CommonOptions::get().evmVersion(),
 		OptimiserSettings::none(),
 		DebugInfoSelection::None()
 	);
-	BOOST_REQUIRE(stack.parseAndAnalyze("", source));
-	BOOST_REQUIRE(!Error::hasErrorsWarningsOrInfos(stack.errors()));
-	BOOST_CHECK_EQUAL(stack.print(), parsed);
+	std::optional<YulStack> stack = frontend.parseAndAnalyze("", source);
+	BOOST_REQUIRE(stack);
+	BOOST_REQUIRE(!Error::hasErrorsWarningsOrInfos(frontend.errors()));
+	BOOST_CHECK_EQUAL(stack->print(), parsed);
 
 	std::string parsedInner = "{ let x := \"\\xe1\\xae\\xac\" }";
 	parsePrintCompare(parsedInner);

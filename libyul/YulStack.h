@@ -70,36 +70,10 @@ class YulFrontend;
  * Optimizes, prints and compiles a parsed and analyzed Yul object.
  * Created by YulFrontend from successfully parsed and analyzed source.
  */
-class YulStack: public langutil::CharStreamProvider
+class YulStack
 {
 public:
 	enum class Machine { EVM };
-
-	/// @name Compatibility layer
-	/// Parsing through the stack itself, to be replaced by YulFrontend in the callers.
-	/// @{
-	YulStack():
-		YulStack(
-			langutil::EVMVersion{},
-			solidity::frontend::OptimiserSettings::none(),
-			langutil::DebugInfoSelection::Default()
-		)
-	{}
-	YulStack(
-		langutil::EVMVersion _evmVersion,
-		solidity::frontend::OptimiserSettings _optimiserSettings,
-		langutil::DebugInfoSelection const& _debugInfoSelection,
-		langutil::CharStreamProvider const* _soliditySourceProvider = nullptr,
-		std::shared_ptr<ObjectOptimizer> _objectOptimizer = nullptr
-	);
-
-	/// @returns the char stream used during parsing
-	langutil::CharStream const& charStream(std::string const& _sourceName) const override;
-
-	/// Runs parsing and analysis steps, returns false if input cannot be assembled.
-	/// Can only be called once. Errors, warnings and infos found are added to @a errors().
-	bool parseAndAnalyze(std::string const& _sourceName, std::string const& _source);
-	/// @}
 
 	/// Run the optimizer suite. Can only be used with Yul or strict assembly.
 	/// If the settings (see constructor) disabled the optimizer, nothing is done here.
@@ -129,7 +103,8 @@ public:
 	);
 
 	/// @returns the errors generated during optimization and assembly.
-	/// Their source locations refer to the source the object was parsed from.
+	/// Their source locations refer to the source the object was parsed from, so they can be formatted
+	/// using the YulFrontend that created the stack.
 	langutil::ErrorList const& errors() const { return m_errors; }
 	bool hasErrors() const { return langutil::Error::containsErrors(m_errors); }
 	bool hasErrorsWarningsOrInfos() const { return !m_errors.empty(); }
@@ -180,9 +155,6 @@ private:
 	std::string m_sourceName;
 	std::shared_ptr<yul::Object> m_parserResult;
 	langutil::ErrorList m_errors;
-
-	/// Compatibility layer: the frontend that parsed the object in @a parseAndAnalyze.
-	std::shared_ptr<YulFrontend const> m_frontend;
 };
 
 /**

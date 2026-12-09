@@ -1753,7 +1753,7 @@ Json StandardCompiler::compileYul(InputsAndSettings _inputsAndSettings)
 		return output;
 	}
 
-	YulStack stack(
+	YulFrontend frontend(
 		_inputsAndSettings.evmVersion,
 		_inputsAndSettings.optimiserSettings,
 		_inputsAndSettings.debugInfoSelection.has_value() ?
@@ -1768,43 +1768,45 @@ Json StandardCompiler::compileYul(InputsAndSettings _inputsAndSettings)
 	MachineAssemblyObject object;
 	MachineAssemblyObject deployedObject;
 
-	bool successful = stack.parseAndAnalyze(sourceName, sourceContents);
-	if (!successful)
+	std::optional<YulStack> stack = frontend.parseAndAnalyze(sourceName, sourceContents);
+	ErrorList errors = frontend.errors();
+	if (!stack)
 		// Inconsistent state - stop here to receive error reports from users
-		solAssert(stack.hasErrors(), "No error reported, but parsing/analysis failed.");
+		solAssert(frontend.hasErrors(), "No error reported, but parsing/analysis failed.");
 	else
 	{
-		contractName = stack.parserResult()->name;
+		contractName = stack->parserResult()->name;
 		if (isArtifactRequested(_inputsAndSettings.outputSelection, sourceName, contractName, "ir", wildcardMatchesExperimental))
-			output["contracts"][sourceName][contractName]["ir"] = stack.print();
+			output["contracts"][sourceName][contractName]["ir"] = stack->print();
 		if (isArtifactRequested(_inputsAndSettings.outputSelection, sourceName, contractName, "ast", wildcardMatchesExperimental))
 		{
 			Json sourceResult;
 			sourceResult["id"] = 0;
-			sourceResult["ast"] = stack.astJson();
+			sourceResult["ast"] = stack->astJson();
 			output["sources"][sourceName] = sourceResult;
 		}
-		stack.optimize(_inputsAndSettings.viaSSACFG);
-		std::tie(object, deployedObject) = stack.assembleWithDeployed({}, _inputsAndSettings.viaSSACFG);
+		stack->optimize(_inputsAndSettings.viaSSACFG);
+		std::tie(object, deployedObject) = stack->assembleWithDeployed({}, _inputsAndSettings.viaSSACFG);
 		if (object.bytecode)
 			object.bytecode->link(_inputsAndSettings.libraries);
 		if (deployedObject.bytecode)
 			deployedObject.bytecode->link(_inputsAndSettings.libraries);
+		errors += stack->errors();
 	}
 
-	for (auto const& error: stack.errors())
+	for (auto const& error: errors)
 	{
 		auto err = std::dynamic_pointer_cast<Error const>(error);
 
 		output["errors"].emplace_back(formatErrorWithException(
-			stack,
+			frontend,
 			*error,
 			err->type(),
 			"general",
 			""
 		));
 	}
-	if (stack.hasErrors())
+	if (Error::containsErrors(errors))
 		return output;
 
 	for (auto&& [kind, isDeployed]: {make_pair("bytecode"s, false), make_pair("deployedBytecode"s, true)})
@@ -1852,9 +1854,9 @@ Json StandardCompiler::compileYul(InputsAndSettings _inputsAndSettings)
 		}
 
 	if (isArtifactRequested(_inputsAndSettings.outputSelection, sourceName, contractName, "irOptimized", wildcardMatchesExperimental))
-		output["contracts"][sourceName][contractName]["irOptimized"] = stack.print();
+		output["contracts"][sourceName][contractName]["irOptimized"] = stack->print();
 	if (isArtifactRequested(_inputsAndSettings.outputSelection, sourceName, contractName, "evm.assembly", wildcardMatchesExperimental))
-		output["contracts"][sourceName][contractName]["evm"]["assembly"] = object.assembly->assemblyString(stack.debugInfoSelection());
+		output["contracts"][sourceName][contractName]["evm"]["assembly"] = object.assembly->assemblyString(stack->debugInfoSelection());
 
 	return output;
 }

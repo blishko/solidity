@@ -157,9 +157,10 @@ void checkFactsHold(
 	std::vector<CalldataWords> const& _calldataWordsPerRun
 )
 {
-	YulStack stack;
-	ASSERT_TRUE(stack.parseAndAnalyze("source", _source)) << _source;
-	std::shared_ptr<Object const> const object = stack.parserResult();
+	YulFrontend frontend;
+	std::optional<YulStack> stack = frontend.parseAndAnalyze("source", _source);
+	ASSERT_TRUE(stack.has_value()) << _source;
+	std::shared_ptr<Object const> const object = stack->parserResult();
 	ASSERT_TRUE(object && object->hasCode() && object->analysisInfo) << _source;
 	Dialect const& dialect = *object->dialect();
 

@@ -1254,54 +1254,60 @@ void CommandLineInterface::assembleYul(yul::YulStack::Machine _targetMachine)
 	solAssert(m_options.input.mode == InputMode::Assembler);
 
 	bool successful = true;
+	std::map<std::string, yul::YulFrontend> frontends;
 	std::map<std::string, yul::YulStack> yulStacks;
 	std::map<std::string, yul::MachineAssemblyObject> objects;
 	for (auto const& [sourceUnitName, yulSource]: m_fileReader.sourceUnits())
 	{
-		auto& stack = yulStacks[sourceUnitName] = yul::YulStack(
+		yul::YulFrontend& frontend = frontends.try_emplace(
+			sourceUnitName,
 			m_options.output.evmVersion,
 			m_options.optimiserSettings(),
 			m_options.output.debugInfoSelection.has_value() ?
 				m_options.output.debugInfoSelection.value() :
 				DebugInfoSelection::Default()
-		);
+		).first->second;
 
-		successful = successful && stack.parseAndAnalyze(sourceUnitName, yulSource);
-		if (!successful)
-			solAssert(stack.hasErrors(), "No error reported, but parsing/analysis failed.");
-		else
+		std::optional<yul::YulStack> stack = frontend.parseAndAnalyze(sourceUnitName, yulSource);
+		if (!stack)
 		{
-			if (
-				m_options.compiler.outputs.asmJson &&
-				stack.parserResult() &&
-				!stack.parserResult()->hasContiguousSourceIndices()
-			)
-				solThrow(
-					CommandLineExecutionError,
-					"Generating the assembly JSON output was not possible. "
-					"Source indices provided in the @use-src annotation in the Yul input do not start at 0 or are not contiguous."
-				);
-
-			stack.optimize(m_options.output.viaSSACFG);
-
-			yul::MachineAssemblyObject object = stack.assemble(_targetMachine, m_options.output.viaSSACFG);
-			if (object.bytecode)
-				object.bytecode->link(m_options.linker.libraries);
-			objects.insert({sourceUnitName, std::move(object)});
+			solAssert(frontend.hasErrors(), "No error reported, but parsing/analysis failed.");
+			successful = false;
+			break;
 		}
+
+		if (
+			m_options.compiler.outputs.asmJson &&
+			!stack->parserResult()->hasContiguousSourceIndices()
+		)
+			solThrow(
+				CommandLineExecutionError,
+				"Generating the assembly JSON output was not possible. "
+				"Source indices provided in the @use-src annotation in the Yul input do not start at 0 or are not contiguous."
+			);
+
+		stack->optimize(m_options.output.viaSSACFG);
+
+		yul::MachineAssemblyObject object = stack->assemble(_targetMachine, m_options.output.viaSSACFG);
+		if (object.bytecode)
+			object.bytecode->link(m_options.linker.libraries);
+		objects.insert({sourceUnitName, std::move(object)});
+		yulStacks.emplace(sourceUnitName, std::move(*stack));
 	}
 
-	for (auto const& sourceAndStack: yulStacks)
+	for (auto const& [sourceUnitName, frontend]: frontends)
 	{
-		auto const& stack = sourceAndStack.second;
-		SourceReferenceFormatter formatter(serr(false), stack, coloredOutput(m_options), m_options.formatting.withErrorIds);
+		SourceReferenceFormatter formatter(serr(false), frontend, coloredOutput(m_options), m_options.formatting.withErrorIds);
 
-		for (auto const& error: stack.errors())
+		langutil::ErrorList errors = frontend.errors();
+		if (yulStacks.count(sourceUnitName))
+			errors += yulStacks.at(sourceUnitName).errors();
+		for (auto const& error: errors)
 		{
 			m_hasOutput = true;
 			formatter.printErrorInformation(*error);
 		}
-		if (Error::containsErrors(stack.errors()))
+		if (Error::containsErrors(errors))
 			successful = false;
 	}
 
@@ -1315,7 +1321,7 @@ void CommandLineInterface::assembleYul(yul::YulStack::Machine _targetMachine)
 	{
 		solAssert(_targetMachine == yul::YulStack::Machine::EVM);
 
-		yul::YulStack const& stack = yulStacks[sourceUnitName];
+		yul::YulStack const& stack = yulStacks.at(sourceUnitName);
 		yul::MachineAssemblyObject const& object = objects[sourceUnitName];
 
 		std::string machine = "EVM";

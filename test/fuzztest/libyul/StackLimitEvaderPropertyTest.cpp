@@ -412,12 +412,13 @@ static void RelocationPreservesProgramBehaviour(FuzzInput const& _input)
 
 	static auto constexpr printAst = [](Dialect const& _dialect, Block const& _root) { return AsmPrinter{_dialect}(_root); };
 
-	YulStack yulStack;
-	ASSERT_TRUE(yulStack.parseAndAnalyze("source", source)) << source;
-	std::shared_ptr<Object const> const object = yulStack.parserResult();
-	ASSERT_TRUE(object && object->hasCode()) << yulStack.print();
+	YulFrontend frontend;
+	std::optional<YulStack> yulStack = frontend.parseAndAnalyze("source", source);
+	ASSERT_TRUE(yulStack.has_value()) << source;
+	std::shared_ptr<Object const> const object = yulStack->parserResult();
+	ASSERT_TRUE(object && object->hasCode()) << yulStack->print();
 	auto const* dialect = dynamic_cast<EVMDialect const*>(object->dialect());
-	ASSERT_TRUE(dialect && dialect->providesObjectAccess()) << yulStack.print();
+	ASSERT_TRUE(dialect && dialect->providesObjectAccess()) << yulStack->print();
 
 	// all the variables are "unreachable" for the stack limit evader
 	std::map<YulName, std::vector<YulName>> unreachableVariables;
@@ -469,7 +470,7 @@ static void RelocationPreservesProgramBehaviour(FuzzInput const& _input)
 		"the rewritten program writes different values to storage\noriginal:  {}\nrewritten: {}\n{}\n{}",
 		formatTrace(originalRun.storageWrites),
 		formatTrace(rewrittenRun.storageWrites),
-		yulStack.print(),
+		yulStack->print(),
 		printAst(*dialect, transformedAst)
 	);
 	// memoryguard value didn't shrink
@@ -485,7 +486,7 @@ static void RelocationPreservesProgramBehaviour(FuzzInput const& _input)
 			offset.str(),
 			reservedMemoryStart,
 			rewrittenRun.memoryGuardValue.str(),
-			yulStack.print(),
+			yulStack->print(),
 			printAst(*dialect, transformedAst)
 		);
 	}

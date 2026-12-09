@@ -223,30 +223,30 @@ private:
 
 TestCase::TestResult StackLayoutGeneratorTest::run(std::ostream& _stream, std::string const& _linePrefix, bool const _formatted)
 {
-	YulStack yulStack = parseYul(m_source);
-	solUnimplementedAssert(yulStack.parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
-
-	if (yulStack.hasErrors())
+	auto [frontend, yulStack] = parseYul(m_source);
+	if (!yulStack)
 	{
-		printYulErrors(yulStack, _stream, _linePrefix, _formatted);
+		printYulErrors(frontend, frontend.errors(), _stream, _linePrefix, _formatted);
 		return TestResult::FatalError;
 	}
+
+	solUnimplementedAssert(yulStack->parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
 
 	std::ostringstream output;
 
 	std::unique_ptr<CFG> cfg = ControlFlowGraphBuilder::build(
-		*yulStack.parserResult()->analysisInfo,
-		yulStack.dialect(),
-		yulStack.parserResult()->code()->root()
+		*yulStack->parserResult()->analysisInfo,
+		yulStack->dialect(),
+		yulStack->parserResult()->code()->root()
 	);
 
-	auto const* evmDialect = dynamic_cast<EVMDialect const*>(&yulStack.dialect());
+	auto const* evmDialect = dynamic_cast<EVMDialect const*>(&yulStack->dialect());
 	solAssert(evmDialect, "StackLayoutGenerator can only be run on EVM dialects.");
 
 	StackLayout stackLayout = StackLayoutGenerator::run(*cfg, *evmDialect);
 
 	output << "digraph CFG {\nnodesep=0.7;\nnode[shape=box];\n\n";
-	StackLayoutPrinter printer{output, stackLayout, yulStack.dialect()};
+	StackLayoutPrinter printer{output, stackLayout, yulStack->dialect()};
 	printer(*cfg->entry);
 	for (auto function: cfg->functions)
 		printer(cfg->functionInfo.at(function));

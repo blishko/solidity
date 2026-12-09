@@ -23,6 +23,8 @@
 
 #include <libsolidity/interface/OptimiserSettings.h>
 
+#include <libyul/YulStack.h>
+
 #include <liblangutil/EVMVersion.h>
 
 #include <string>
@@ -43,13 +45,21 @@ struct Block;
 class Object;
 class Dialect;
 class AST;
-class YulStack;
 }
 
 namespace solidity::yul::test
 {
 
-yul::YulStack parseYul(
+/// The result of parsing and analysing Yul code.
+struct ParsedYul
+{
+	/// Holds the source and the errors, warnings and infos found in it.
+	yul::YulFrontend frontend;
+	/// The analyzed object. Empty if there were errors.
+	std::optional<yul::YulStack> stack;
+};
+
+ParsedYul parseYul(
 	std::string const& _source,
 	std::string _sourceUnitName = "",
 	std::optional<frontend::OptimiserSettings> _optimiserSettings = std::nullopt
@@ -61,7 +71,8 @@ std::string format(std::string const& _source);
 solidity::yul::Dialect const& dialect(std::string const& _name, langutil::EVMVersion _evmVersion);
 
 void printYulErrors(
-	yul::YulStack const& _yulStack,
+	langutil::CharStreamProvider const& _charStreamProvider,
+	langutil::ErrorList const& _errors,
 	std::ostream& _stream,
 	std::string const& _linePrefix,
 	bool const _formatted

@@ -235,19 +235,19 @@ StackLayoutGeneratorTest::StackLayoutGeneratorTest(std::string const& _filename)
 frontend::test::TestCase::TestResult StackLayoutGeneratorTest::run(std::ostream& _stream, std::string const& _linePrefix, bool const _formatted)
 {
 	static std::string_view constexpr SUBOBJECT_GRAPH_SEPARATOR = "\n>>>>> GRAPH SEPARATOR\n";
-	YulStack const yulStack = yul::test::parseYul(m_source);
-	if (yulStack.hasErrors())
+	auto const [frontend, yulStack] = yul::test::parseYul(m_source);
+	if (!yulStack)
 	{
-		yul::test::printYulErrors(yulStack, _stream, _linePrefix, _formatted);
+		yul::test::printYulErrors(frontend, frontend.errors(), _stream, _linePrefix, _formatted);
 		return TestResult::FatalError;
 	}
 
 	// The graphs in dot, for the viewer of isoltest
 	std::string dot;
 	std::set<Object const*> visited;
-	visited.insert(yulStack.parserResult().get());
+	visited.insert(yulStack->parserResult().get());
 
-	std::vector<Object const*> toVisit{yulStack.parserResult().get()};
+	std::vector<Object const*> toVisit{yulStack->parserResult().get()};
 	while (!toVisit.empty())
 	{
 		auto const& object = *toVisit.back();

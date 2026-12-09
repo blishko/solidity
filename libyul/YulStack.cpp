@@ -158,21 +158,6 @@ YulStack::YulStack(
 	OptimiserSettings _optimiserSettings,
 	DebugInfoSelection const& _debugInfoSelection,
 	CharStreamProvider const* _soliditySourceProvider,
-	std::shared_ptr<ObjectOptimizer> _objectOptimizer
-):
-	m_evmVersion(_evmVersion),
-	m_optimiserSettings(std::move(_optimiserSettings)),
-	m_debugInfoSelection(_debugInfoSelection),
-	m_soliditySourceProvider(_soliditySourceProvider),
-	m_objectOptimizer(_objectOptimizer ? std::move(_objectOptimizer) : std::make_shared<ObjectOptimizer>())
-{
-}
-
-YulStack::YulStack(
-	langutil::EVMVersion _evmVersion,
-	OptimiserSettings _optimiserSettings,
-	DebugInfoSelection const& _debugInfoSelection,
-	CharStreamProvider const* _soliditySourceProvider,
 	std::shared_ptr<ObjectOptimizer> _objectOptimizer,
 	std::string _sourceName,
 	std::shared_ptr<Object> _object
@@ -191,38 +176,9 @@ YulStack::YulStack(
 	yulAssert(m_parserResult->analysisInfo);
 }
 
-CharStream const& YulStack::charStream(std::string const& _sourceName) const
-{
-	yulAssert(m_frontend, "");
-	return m_frontend->charStream(_sourceName);
-}
-
-bool YulStack::parseAndAnalyze(std::string const& _sourceName, std::string const& _source)
-{
-	yulAssert(!m_frontend && !m_parserResult, "The stack already holds an object.");
-
-	auto frontend = std::make_shared<YulFrontend>(
-		m_evmVersion,
-		m_optimiserSettings,
-		m_debugInfoSelection,
-		m_soliditySourceProvider,
-		m_objectOptimizer
-	);
-	std::optional<YulStack> stack = frontend->parseAndAnalyze(_sourceName, _source);
-	m_frontend = frontend;
-	m_errors = frontend->errors();
-	if (!stack)
-		return false;
-
-	m_sourceName = _sourceName;
-	m_parserResult = std::move(stack->m_parserResult);
-	return true;
-}
-
 void YulStack::optimize(bool _viaSSACFG)
 {
-	yulAssert(m_parserResult, "Analysis was not successful.");
-	yulAssert(m_parserResult->analysisInfo, "The object cannot be optimized anymore.");
+	yulAssert(m_parserResult->analysisInfo, "The object cannot be optimized because its optimization failed.");
 	if (_viaSSACFG && m_optimiserSettings.runYulOptimiser)
 		yulAssert(m_optimiserSettings.optimizeStackAllocation, "The SSA CFG code transform requires stack allocation.");
 
@@ -291,8 +247,6 @@ void YulStack::compileEVM(AbstractAssembly& _assembly, bool _optimize, bool _via
 
 void YulStack::reparse()
 {
-	yulAssert(m_parserResult);
-
 	// NOTE: it is important for the source printed here to exactly match what the compiler will
 	// eventually output to the user. In particular, debug info must be exactly the same.
 	// Otherwise source locations will be off.
@@ -428,7 +382,6 @@ YulStack::assembleWithDeployed(std::optional<std::string_view> _deployName, bool
 std::pair<std::shared_ptr<evmasm::Assembly>, std::shared_ptr<evmasm::Assembly>>
 YulStack::assembleEVMWithDeployed(std::optional<std::string_view> _deployName, bool _viaSSACFG)
 {
-	yulAssert(m_parserResult, "Analysis was not successful.");
 	yulAssert(m_parserResult->analysisInfo, "The object cannot be compiled because its optimization failed.");
 
 	evmasm::Assembly assembly(m_evmVersion, true, {});
@@ -491,7 +444,6 @@ YulStack::assembleEVMWithDeployed(std::optional<std::string_view> _deployName, b
 
 std::string YulStack::print() const
 {
-	yulAssert(m_parserResult, "Analysis was not successful.");
 	return (m_debugInfoSelection.ethdebug ? "/// ethdebug: enabled\n" : "") + m_parserResult->toString(
 		m_debugInfoSelection,
 		m_soliditySourceProvider
@@ -500,19 +452,16 @@ std::string YulStack::print() const
 
 Json YulStack::astJson() const
 {
-	yulAssert(m_parserResult, "Analysis was not successful.");
 	return  m_parserResult->toJson();
 }
 
 std::shared_ptr<Object> YulStack::parserResult() const
 {
-	yulAssert(m_parserResult, "Analysis was not successful.");
 	return m_parserResult;
 }
 
 Dialect const& YulStack::dialect() const
 {
-	yulAssert(m_parserResult, "Analysis was not successful.");
 	yulAssert(m_parserResult->dialect());
 	return *m_parserResult->dialect();
 }

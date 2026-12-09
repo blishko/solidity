@@ -79,23 +79,23 @@ CallGraphTest::CallGraphTest(std::string const& _filename):
 
 TestCase::TestResult CallGraphTest::run(std::ostream& _stream, std::string const& _linePrefix, bool const _formatted)
 {
-	YulStack const yulStack = parseYul(m_source);
-	solUnimplementedAssert(yulStack.parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
-
-	if (yulStack.hasErrors())
+	auto const [frontend, yulStack] = parseYul(m_source);
+	if (!yulStack)
 	{
-		printYulErrors(yulStack, _stream, _linePrefix, _formatted);
+		printYulErrors(frontend, frontend.errors(), _stream, _linePrefix, _formatted);
 		return TestResult::FatalError;
 	}
 
-	Block const& root = yulStack.parserResult()->code()->root();
+	solUnimplementedAssert(yulStack->parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
+
+	Block const& root = yulStack->parserResult()->code()->root();
 
 	std::ostringstream out;
 	try
 	{
 		CallGraph const callGraph = CallGraphGenerator::callGraph(root);
 		std::set<FunctionHandle> const recursiveFunctionHandles = callGraph.analyzeCallCycles().recursiveFunctions;
-		Dialect const& dialect = yulStack.dialect();
+		Dialect const& dialect = yulStack->dialect();
 
 		auto printNode = [&](YulName const _name) {
 			FunctionHandle const handle{_name};

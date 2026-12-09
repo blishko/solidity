@@ -50,49 +50,44 @@ using namespace solidity::langutil;
 using namespace solidity::util;
 using namespace solidity::test;
 
-YulStack yul::test::parseYul(
+yul::test::ParsedYul yul::test::parseYul(
 	std::string const& _source,
 	std::string _sourceUnitName,
 	std::optional<frontend::OptimiserSettings> _optimiserSettings
 )
 {
-	YulStack yulStack(
-		CommonOptions::get().evmVersion(),
-		_optimiserSettings.has_value() ?
-			*_optimiserSettings :
-			(CommonOptions::get().optimize ? OptimiserSettings::standard() : OptimiserSettings::minimal()),
-		DebugInfoSelection::AllExceptExperimental()
-	);
-	bool successful = yulStack.parseAndAnalyze(_sourceUnitName, _source);
-	if (!successful)
-		soltestAssert(yulStack.hasErrors());
-	else
-	{
-		soltestAssert(!yulStack.hasErrors());
-		soltestAssert(yulStack.parserResult());
-		soltestAssert(yulStack.parserResult()->code());
-		soltestAssert(yulStack.parserResult()->analysisInfo);
-	}
-	return yulStack;
+	ParsedYul result{
+		YulFrontend(
+			CommonOptions::get().evmVersion(),
+			_optimiserSettings.has_value() ?
+				*_optimiserSettings :
+				(CommonOptions::get().optimize ? OptimiserSettings::standard() : OptimiserSettings::minimal()),
+			DebugInfoSelection::AllExceptExperimental()
+		),
+		std::nullopt
+	};
+	result.stack = result.frontend.parseAndAnalyze(_sourceUnitName, _source);
+	soltestAssert(result.stack.has_value() == !result.frontend.hasErrors());
+	return result;
 }
 
 yul::Block yul::test::disambiguate(std::string const& _source)
 {
-	YulStack yulStack = parseYul(_source);
-	soltestAssert(!yulStack.hasErrorsWarningsOrInfos());
+	auto [frontend, yulStack] = parseYul(_source);
+	soltestAssert(yulStack && !frontend.hasErrorsWarningsOrInfos());
 	return std::get<Block>(Disambiguator(
-		yulStack.dialect(),
-		*yulStack.parserResult()->analysisInfo,
+		yulStack->dialect(),
+		*yulStack->parserResult()->analysisInfo,
 		{}
-	)(yulStack.parserResult()->code()->root()));
+	)(yulStack->parserResult()->code()->root()));
 }
 
 std::string yul::test::format(std::string const& _source)
 {
-	YulStack yulStack = parseYul(_source);
-	solUnimplementedAssert(yulStack.parserResult()->subObjects.empty(), "Subobjects not supported.");
-	soltestAssert(!yulStack.hasErrorsWarningsOrInfos());
-	return AsmPrinter::format(*yulStack.parserResult()->code());
+	auto [frontend, yulStack] = parseYul(_source);
+	soltestAssert(yulStack && !frontend.hasErrorsWarningsOrInfos());
+	solUnimplementedAssert(yulStack->parserResult()->subObjects.empty(), "Subobjects not supported.");
+	return AsmPrinter::format(*yulStack->parserResult()->code());
 }
 
 namespace
@@ -129,7 +124,8 @@ yul::Dialect const& yul::test::dialect(std::string const& _name, langutil::EVMVe
 }
 
 void yul::test::printYulErrors(
-	YulStack const& _yulStack,
+	CharStreamProvider const& _charStreamProvider,
+	ErrorList const& _errors,
 	std::ostream& _stream,
 	std::string const& _linePrefix,
 	bool const _formatted
@@ -139,6 +135,6 @@ void yul::test::printYulErrors(
 		<< _linePrefix
 		<< "Error parsing source."
 		<< std::endl;
-	SourceReferenceFormatter formatter{_stream, _yulStack, true, false};
-	formatter.printErrorInformation(_yulStack.errors());
+	SourceReferenceFormatter formatter{_stream, _charStreamProvider, true, false};
+	formatter.printErrorInformation(_errors);
 }

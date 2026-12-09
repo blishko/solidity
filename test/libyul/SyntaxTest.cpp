@@ -40,14 +40,16 @@ void SyntaxTest::parseAndAnalyze()
 	solUnimplementedAssert(m_sources.sources.size() == 1, "Multi-source Yul tests are not supported.");
 	auto const& [sourceUnitName, source] = *m_sources.sources.begin();
 
-	YulStack yulStack = parseYul(source);
-	if (!yulStack.hasErrors())
+	auto [frontend, yulStack] = parseYul(source);
+	ErrorList errors = frontend.errors();
+	if (yulStack)
 	{
 		// Assemble the object so that we can test CodeGenerationErrors too.
-		yulStack.optimize();
-		yulStack.assemble(YulStack::Machine::EVM);
+		yulStack->optimize();
+		yulStack->assemble(YulStack::Machine::EVM);
+		errors += yulStack->errors();
 	}
-	for (auto const& error: yulStack.errors())
+	for (auto const& error: errors)
 	{
 		int locationStart = -1;
 		int locationEnd = -1;

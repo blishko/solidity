@@ -69,16 +69,16 @@ ObjectCompilerTest::ObjectCompilerTest(std::string const& _filename):
 
 TestCase::TestResult ObjectCompilerTest::run(std::ostream& _stream, std::string const& _linePrefix, bool const _formatted)
 {
-	YulStack yulStack = parseYul(m_source, "source", OptimiserSettings::preset(m_optimisationPreset));
+	auto [frontend, yulStack] = parseYul(m_source, "source", OptimiserSettings::preset(m_optimisationPreset));
 	MachineAssemblyObject obj;
-	if (!yulStack.hasErrors())
+	if (yulStack)
 	{
-		yulStack.optimize();
-		obj = yulStack.assemble(YulStack::Machine::EVM);
+		yulStack->optimize();
+		obj = yulStack->assemble(YulStack::Machine::EVM);
 	}
-	if (yulStack.hasErrors())
+	if (!yulStack || yulStack->hasErrors())
 	{
-		printYulErrors(yulStack, _stream, _linePrefix, _formatted);
+		printYulErrors(frontend, frontend.errors() + (yulStack ? yulStack->errors() : ErrorList{}), _stream, _linePrefix, _formatted);
 		return TestResult::FatalError;
 	}
 
@@ -86,7 +86,7 @@ TestCase::TestResult ObjectCompilerTest::run(std::ostream& _stream, std::string 
 	solAssert(obj.sourceMappings);
 
 	if (std::find(m_outputSetting.begin(), m_outputSetting.end(), "Assembly") != m_outputSetting.end())
-		m_obtainedResult = "Assembly:\n" + obj.assembly->assemblyString(yulStack.debugInfoSelection());
+		m_obtainedResult = "Assembly:\n" + obj.assembly->assemblyString(yulStack->debugInfoSelection());
 	if (obj.bytecode->bytecode.empty())
 		m_obtainedResult += "-- empty bytecode --\n";
 	else

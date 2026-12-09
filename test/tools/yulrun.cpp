@@ -56,19 +56,19 @@ namespace
 
 std::pair<std::shared_ptr<AST const>, std::shared_ptr<AsmAnalysisInfo>> parse(std::string const& _source)
 {
-	YulStack stack(
+	YulFrontend frontend(
 		langutil::EVMVersion(),
 		solidity::frontend::OptimiserSettings::none(),
 		DebugInfoSelection::Default()
 	);
-	if (stack.parseAndAnalyze("--INPUT--", _source))
+	if (std::optional<YulStack> stack = frontend.parseAndAnalyze("--INPUT--", _source))
 	{
-		yulAssert(!Error::hasErrorsWarningsOrInfos(stack.errors()), "Parsed successfully but had errors.");
-		return make_pair(stack.parserResult()->code(), stack.parserResult()->analysisInfo);
+		yulAssert(!Error::hasErrorsWarningsOrInfos(frontend.errors()), "Parsed successfully but had errors.");
+		return make_pair(stack->parserResult()->code(), stack->parserResult()->analysisInfo);
 	}
 	else
 	{
-		SourceReferenceFormatter(std::cout, stack, true, false).printErrorInformation(stack.errors());
+		SourceReferenceFormatter(std::cout, frontend, true, false).printErrorInformation(frontend.errors());
 		return {};
 	}
 }

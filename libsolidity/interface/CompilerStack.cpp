@@ -812,27 +812,27 @@ void CompilerStack::link()
 
 YulStack CompilerStack::loadGeneratedIR(std::string const& _ir) const
 {
-	YulStack stack(
+	YulFrontend frontend(
 		m_evmVersion,
 		m_optimiserSettings,
 		m_debugInfoSelection,
 		this, // _soliditySourceProvider
 		m_objectOptimizer
 	);
-	bool yulAnalysisSuccessful = stack.parseAndAnalyze("", _ir);
+	std::optional<YulStack> stack = frontend.parseAndAnalyze("", _ir);
 	solAssert(
-		yulAnalysisSuccessful,
+		stack,
 		_ir + "\n\n"
 		"Invalid IR generated:\n" +
 		SourceReferenceFormatter::formatErrorInformation(
-			stack.errors(),
-			stack, // _charStreamProvider
+			frontend.errors(),
+			frontend, // _charStreamProvider
 			false, // _colored
 			true   // _withErrorIds
 		) + "\n"
 	);
 
-	return stack;
+	return std::move(*stack);
 }
 
 std::vector<std::string> CompilerStack::contractNames() const

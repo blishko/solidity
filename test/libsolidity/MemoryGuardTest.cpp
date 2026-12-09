@@ -68,15 +68,15 @@ TestCase::TestResult MemoryGuardTest::run(std::ostream& _stream, std::string con
 		std::optional<std::string> const& ir = compiler().yulIR(contractName);
 		soltestAssert(ir);
 
-		YulStack yulStack = parseYul(*ir);
-		if (yulStack.hasErrors())
+		auto [frontend, yulStack] = parseYul(*ir);
+		if (!yulStack)
 		{
-			printYulErrors(yulStack, _stream, _linePrefix, _formatted);
+			printYulErrors(frontend, frontend.errors(), _stream, _linePrefix, _formatted);
 			return TestResult::FatalError;
 		}
 
 		auto handleObject = [&](std::string const& _kind, Object const& _object) {
-			auto const memoryGuardHandle = yulStack.dialect().findBuiltin("memoryguard");
+			auto const memoryGuardHandle = yulStack->dialect().findBuiltin("memoryguard");
 			m_obtainedResult += contractName + "(" + _kind + ") ";
 			if (memoryGuardHandle && !findFunctionCalls(
 				_object.code()->root(),
@@ -86,11 +86,11 @@ TestCase::TestResult MemoryGuardTest::run(std::ostream& _stream, std::string con
 			else
 				m_obtainedResult += "false\n";
 		};
-		handleObject("creation", *yulStack.parserResult());
-		size_t deployedIndex = yulStack.parserResult()->subIndexByName.at(
+		handleObject("creation", *yulStack->parserResult());
+		size_t deployedIndex = yulStack->parserResult()->subIndexByName.at(
 			IRNames::deployedObject(compiler().contractDefinition(contractName))
 		);
-		handleObject("runtime", dynamic_cast<Object const&>(*yulStack.parserResult()->subObjects[deployedIndex]));
+		handleObject("runtime", dynamic_cast<Object const&>(*yulStack->parserResult()->subObjects[deployedIndex]));
 	}
 	return checkResult(_stream, _linePrefix, _formatted);
 }

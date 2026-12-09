@@ -56,12 +56,13 @@ namespace
 
 std::optional<Error> parseAndReturnFirstError(std::string const& _source, bool _allowWarningsAndInfos = true)
 {
-	YulStack yulStack = parseYul(_source, "source", OptimiserSettings::none());
-	if (!yulStack.hasErrorsWarningsOrInfos() || (!yulStack.hasErrors() && _allowWarningsAndInfos))
+	ParsedYul const parsed = parseYul(_source, "source", OptimiserSettings::none());
+	YulFrontend const& frontend = parsed.frontend;
+	if (!frontend.hasErrorsWarningsOrInfos() || (!frontend.hasErrors() && _allowWarningsAndInfos))
 		return {};
 
-	BOOST_REQUIRE_EQUAL(yulStack.errors().size(), 1);
-	return *yulStack.errors().front();
+	BOOST_REQUIRE_EQUAL(frontend.errors().size(), 1);
+	return *frontend.errors().front();
 }
 
 bool successParse(std::string const& _source, bool _allowWarningsAndInfos = true)
@@ -145,13 +146,14 @@ BOOST_AUTO_TEST_CASE(to_string)
 }
 )";
 	expectation = boost::replace_all_copy(expectation, "\t", "    ");
-	YulStack asmStack(
+	YulFrontend frontend(
 		solidity::test::CommonOptions::get().evmVersion(),
 		solidity::frontend::OptimiserSettings::none(),
 		DebugInfoSelection::AllExceptExperimental()
 	);
-	BOOST_REQUIRE(asmStack.parseAndAnalyze("source", code));
-	BOOST_CHECK_EQUAL(asmStack.print(), expectation);
+	std::optional<YulStack> asmStack = frontend.parseAndAnalyze("source", code);
+	BOOST_REQUIRE(asmStack);
+	BOOST_CHECK_EQUAL(asmStack->print(), expectation);
 }
 
 BOOST_AUTO_TEST_CASE(use_src_empty)

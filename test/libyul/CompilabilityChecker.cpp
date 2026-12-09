@@ -36,11 +36,11 @@ namespace
 {
 std::string check(std::string const& _input)
 {
-	YulStack yulStack = parseYul(_input);
-	solUnimplementedAssert(yulStack.parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
-	soltestAssert(!yulStack.hasErrorsWarningsOrInfos());
+	auto [frontend, yulStack] = parseYul(_input);
+	soltestAssert(yulStack && !frontend.hasErrorsWarningsOrInfos());
+	solUnimplementedAssert(yulStack->parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
 
-	auto functions = CompilabilityChecker(*yulStack.parserResult(), true).stackDeficit;
+	auto functions = CompilabilityChecker(*yulStack->parserResult(), true).stackDeficit;
 	std::string out;
 	for (auto const& function: functions)
 		out += function.first.str() + ": " + std::to_string(function.second) + " ";

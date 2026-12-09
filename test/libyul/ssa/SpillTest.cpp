@@ -108,16 +108,16 @@ frontend::test::TestCase::TestResult SpillTest::run(std::ostream& _stream, std::
 {
 	static std::string_view constexpr OBJECT_SEPARATOR = "\n>>>>> OBJECT SEPARATOR\n";
 
-	YulStack const yulStack = yul::test::parseYul(m_source);
-	if (yulStack.hasErrors())
+	auto const [frontend, yulStack] = yul::test::parseYul(m_source);
+	if (!yulStack)
 	{
-		printYulErrors(yulStack, _stream, _linePrefix, _formatted);
+		printYulErrors(frontend, frontend.errors(), _stream, _linePrefix, _formatted);
 		return TestResult::FatalError;
 	}
 
 	std::set<Object const*> visited;
-	visited.insert(yulStack.parserResult().get());
-	std::vector<Object const*> toVisit{yulStack.parserResult().get()};
+	visited.insert(yulStack->parserResult().get());
+	std::vector<Object const*> toVisit{yulStack->parserResult().get()};
 
 	while (!toVisit.empty())
 	{

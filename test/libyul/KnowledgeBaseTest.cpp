@@ -45,10 +45,10 @@ class KnowledgeBaseTest
 protected:
 	KnowledgeBase constructKnowledgeBase(std::string const& _source)
 	{
-		YulStack yulStack = parseYul(_source);
-		solUnimplementedAssert(yulStack.parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
-		soltestAssert(!yulStack.hasErrors());
-		m_object = yulStack.parserResult();
+		auto [frontend, yulStack] = parseYul(_source);
+		soltestAssert(yulStack);
+		solUnimplementedAssert(yulStack->parserResult()->subObjects.empty(), "Tests with subobjects not supported.");
+		m_object = yulStack->parserResult();
 
 		auto astRoot = std::get<Block>(yul::ASTCopier{}(m_object->code()->root()));
 		NameDispenser dispenser(*m_object->dialect(), astRoot);
