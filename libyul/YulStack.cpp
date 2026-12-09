@@ -44,53 +44,185 @@ using namespace solidity::yul;
 using namespace solidity::langutil;
 using namespace solidity::util;
 
-CharStream const& YulStack::charStream(std::string const& _sourceName) const
+namespace
+{
+
+void reportUnimplementedFeatureError(
+	ErrorReporter& _errorReporter,
+	UnimplementedFeatureError const& _error,
+	std::string const& _sourceName
+)
+{
+	yulAssert(_error.comment(), "Errors must include a message for the user.");
+	if (_error.sourceLocation().sourceName)
+		yulAssert(*_error.sourceLocation().sourceName == _sourceName);
+	_errorReporter.unimplementedFeatureError(1920_error, _error.sourceLocation(), *_error.comment());
+}
+
+}
+
+CharStream const& YulFrontend::charStream(std::string const& _sourceName) const
 {
 	yulAssert(m_charStream, "");
 	yulAssert(m_charStream->name() == _sourceName, "");
 	return *m_charStream;
 }
 
-bool YulStack::parse(std::string const& _sourceName, std::string const& _source)
+std::shared_ptr<Object> YulFrontend::parse(std::string const& _sourceName, std::string const& _source)
 {
-	yulAssert(m_stackState == Empty);
+	yulAssert(!m_charStream, "The source has already been parsed.");
+	m_charStream = std::make_unique<CharStream>(_source, _sourceName);
+
+	ErrorReporter errorReporter(m_errors);
+	std::shared_ptr<Object> object;
 	try
 	{
-		m_charStream = std::make_unique<CharStream>(_source, _sourceName);
 		std::shared_ptr<Scanner> scanner = std::make_shared<Scanner>(*m_charStream);
-		m_parserResult = ObjectParser(m_errorReporter, EVMDialect::strictAssemblyForEVMObjects(m_evmVersion)).parse(scanner, false);
+		object = ObjectParser(errorReporter, EVMDialect::strictAssemblyForEVMObjects(m_evmVersion)).parse(scanner, false);
 	}
 	catch (UnimplementedFeatureError const& _error)
 	{
-		reportUnimplementedFeatureError(_error);
-		return false;
+		reportUnimplementedFeatureError(errorReporter, _error, _sourceName);
+		return nullptr;
 	}
 
-	if (!m_errorReporter.hasErrors())
-		m_stackState = Parsed;
+	if (errorReporter.hasErrors())
+		return nullptr;
 
-	return m_stackState == Parsed;
+	yulAssert(object, "");
+	yulAssert(object->hasCode());
+	return object;
+}
+
+std::optional<YulStack> YulFrontend::analyze(std::shared_ptr<Object> _object)
+{
+	yulAssert(m_charStream, "Only objects parsed from the source can be analyzed.");
+	yulAssert(_object, "");
+
+	ErrorReporter errorReporter(m_errors);
+	if (!analyze(*_object, errorReporter))
+		return std::nullopt;
+
+	return YulStack(
+		m_evmVersion,
+		m_optimiserSettings,
+		m_debugInfoSelection,
+		m_soliditySourceProvider,
+		m_objectOptimizer,
+		m_charStream->name(),
+		std::move(_object)
+	);
+}
+
+std::optional<YulStack> YulFrontend::parseAndAnalyze(std::string const& _sourceName, std::string const& _source)
+{
+	std::shared_ptr<Object> object = parse(_sourceName, _source);
+	if (!object)
+		return std::nullopt;
+	return analyze(std::move(object));
+}
+
+bool YulFrontend::analyze(Object& _object, ErrorReporter& _errorReporter)
+{
+	yulAssert(_object.hasCode());
+	_object.analysisInfo = std::make_shared<AsmAnalysisInfo>();
+
+	AsmAnalyzer analyzer(
+		*_object.analysisInfo,
+		_errorReporter,
+		EVMDialect::strictAssemblyForEVMObjects(m_evmVersion),
+		{},
+		_object.summarizeStructure()
+	);
+
+	bool success = false;
+	try
+	{
+		success = analyzer.analyze(_object.code()->root());
+		for (auto& subNode: _object.subObjects)
+			if (auto subObject = dynamic_cast<Object*>(subNode.get()))
+				if (!analyze(*subObject, _errorReporter))
+					success = false;
+	}
+	catch (UnimplementedFeatureError const& _error)
+	{
+		reportUnimplementedFeatureError(_errorReporter, _error, m_charStream->name());
+		success = false;
+	}
+
+	return success;
+}
+
+YulStack::YulStack(
+	langutil::EVMVersion _evmVersion,
+	OptimiserSettings _optimiserSettings,
+	DebugInfoSelection const& _debugInfoSelection,
+	CharStreamProvider const* _soliditySourceProvider,
+	std::shared_ptr<ObjectOptimizer> _objectOptimizer
+):
+	m_evmVersion(_evmVersion),
+	m_optimiserSettings(std::move(_optimiserSettings)),
+	m_debugInfoSelection(_debugInfoSelection),
+	m_soliditySourceProvider(_soliditySourceProvider),
+	m_objectOptimizer(_objectOptimizer ? std::move(_objectOptimizer) : std::make_shared<ObjectOptimizer>())
+{
+}
+
+YulStack::YulStack(
+	langutil::EVMVersion _evmVersion,
+	OptimiserSettings _optimiserSettings,
+	DebugInfoSelection const& _debugInfoSelection,
+	CharStreamProvider const* _soliditySourceProvider,
+	std::shared_ptr<ObjectOptimizer> _objectOptimizer,
+	std::string _sourceName,
+	std::shared_ptr<Object> _object
+):
+	m_evmVersion(_evmVersion),
+	m_optimiserSettings(std::move(_optimiserSettings)),
+	m_debugInfoSelection(_debugInfoSelection),
+	m_soliditySourceProvider(_soliditySourceProvider),
+	m_objectOptimizer(std::move(_objectOptimizer)),
+	m_sourceName(std::move(_sourceName)),
+	m_parserResult(std::move(_object))
+{
+	yulAssert(m_objectOptimizer);
+	yulAssert(m_parserResult);
+	yulAssert(m_parserResult->hasCode());
+	yulAssert(m_parserResult->analysisInfo);
+}
+
+CharStream const& YulStack::charStream(std::string const& _sourceName) const
+{
+	yulAssert(m_frontend, "");
+	return m_frontend->charStream(_sourceName);
 }
 
 bool YulStack::parseAndAnalyze(std::string const& _sourceName, std::string const& _source)
 {
-	m_errors.clear();
-	yulAssert(m_stackState == Empty);
+	yulAssert(!m_frontend && !m_parserResult, "The stack already holds an object.");
 
-	if (!parse(_sourceName, _source))
+	auto frontend = std::make_shared<YulFrontend>(
+		m_evmVersion,
+		m_optimiserSettings,
+		m_debugInfoSelection,
+		m_soliditySourceProvider,
+		m_objectOptimizer
+	);
+	std::optional<YulStack> stack = frontend->parseAndAnalyze(_sourceName, _source);
+	m_frontend = frontend;
+	m_errors = frontend->errors();
+	if (!stack)
 		return false;
 
-	yulAssert(m_stackState == Parsed);
-	yulAssert(m_parserResult, "");
-	yulAssert(m_parserResult->hasCode());
-
-	return analyzeParsed();
+	m_sourceName = _sourceName;
+	m_parserResult = std::move(stack->m_parserResult);
+	return true;
 }
 
 void YulStack::optimize(bool _viaSSACFG)
 {
-	yulAssert(m_stackState >= AnalysisSuccessful, "Analysis was not successful.");
-	yulAssert(m_parserResult);
+	yulAssert(m_parserResult, "Analysis was not successful.");
+	yulAssert(m_parserResult->analysisInfo, "The object cannot be optimized anymore.");
 	if (_viaSSACFG && m_optimiserSettings.runYulOptimiser)
 		yulAssert(m_optimiserSettings.optimizeStackAllocation, "The SSA CFG code transform requires stack allocation.");
 
@@ -126,7 +258,6 @@ void YulStack::optimize(bool _viaSSACFG)
 			);
 		}();
 
-		m_stackState = Parsed;
 		solAssert(m_objectOptimizer);
 		m_objectOptimizer->optimize(
 			*m_parserResult,
@@ -146,50 +277,11 @@ void YulStack::optimize(bool _viaSSACFG)
 	}
 	catch (UnimplementedFeatureError const& _error)
 	{
-		reportUnimplementedFeatureError(_error);
+		// The object may have been partially transformed and its analysis no longer matches it.
+		m_parserResult->analysisInfo = nullptr;
+		ErrorReporter errorReporter(m_errors);
+		reportUnimplementedFeatureError(errorReporter, _error, m_sourceName);
 	}
-}
-
-bool YulStack::analyzeParsed()
-{
-	yulAssert(m_stackState >= Parsed);
-	yulAssert(m_parserResult, "");
-	return analyzeParsed(*m_parserResult);
-}
-
-bool YulStack::analyzeParsed(Object& _object)
-{
-	yulAssert(m_stackState >= Parsed);
-	yulAssert(_object.hasCode());
-	_object.analysisInfo = std::make_shared<AsmAnalysisInfo>();
-
-	AsmAnalyzer analyzer(
-		*_object.analysisInfo,
-		m_errorReporter,
-		EVMDialect::strictAssemblyForEVMObjects(m_evmVersion),
-		{},
-		_object.summarizeStructure()
-	);
-
-	bool success = false;
-	try
-	{
-		success = analyzer.analyze(_object.code()->root());
-		for (auto& subNode: _object.subObjects)
-			if (auto subObject = dynamic_cast<Object*>(subNode.get()))
-				if (!analyzeParsed(*subObject))
-					success = false;
-	}
-	catch (UnimplementedFeatureError const& _error)
-	{
-		reportUnimplementedFeatureError(_error);
-		success = false;
-	}
-
-	if (success)
-		m_stackState = AnalysisSuccessful;
-
-	return success;
 }
 
 void YulStack::compileEVM(AbstractAssembly& _assembly, bool _optimize, bool _viaSSACFG) const
@@ -200,42 +292,36 @@ void YulStack::compileEVM(AbstractAssembly& _assembly, bool _optimize, bool _via
 void YulStack::reparse()
 {
 	yulAssert(m_parserResult);
-	yulAssert(m_charStream);
 
 	// NOTE: it is important for the source printed here to exactly match what the compiler will
 	// eventually output to the user. In particular, debug info must be exactly the same.
 	// Otherwise source locations will be off.
 	std::string source = print();
 
-	YulStack cleanStack(
+	YulFrontend frontend(
 		m_evmVersion,
 		m_optimiserSettings,
 		m_debugInfoSelection,
 		m_soliditySourceProvider,
 		m_objectOptimizer
 	);
-	bool reanalysisSuccessful = cleanStack.parseAndAnalyze(m_charStream->name(), source);
+	std::optional<YulStack> cleanStack = frontend.parseAndAnalyze(m_sourceName, source);
 	yulAssert(
-		reanalysisSuccessful,
+		cleanStack,
 		source + "\n\n"
 		"Invalid IR generated:\n" +
-		SourceReferenceFormatter::formatErrorInformation(cleanStack.errors(), cleanStack) + "\n"
+		SourceReferenceFormatter::formatErrorInformation(frontend.errors(), frontend) + "\n"
 	);
 
-	m_stackState = AnalysisSuccessful;
-	m_parserResult = std::move(cleanStack.m_parserResult);
+	m_parserResult = std::move(cleanStack->m_parserResult);
 
-	// NOTE: We keep the char stream, and errors, even though they no longer match the object,
-	// because it's the original source that matters to the user. Optimized code may have different
-	// locations and fewer warnings.
+	// NOTE: We keep the errors, even though they no longer match the object, because it's the
+	// original source that matters to the user. Optimized code may have different locations
+	// and fewer warnings.
 }
 
 MachineAssemblyObject YulStack::assemble(Machine _machine, bool _viaSSACFG)
 {
-	yulAssert(m_stackState >= AnalysisSuccessful);
-	yulAssert(m_parserResult, "");
-	yulAssert(m_parserResult->hasCode(), "");
-	yulAssert(m_parserResult->analysisInfo, "");
 
 	switch (_machine)
 	{
@@ -248,8 +334,6 @@ MachineAssemblyObject YulStack::assemble(Machine _machine, bool _viaSSACFG)
 std::pair<MachineAssemblyObject, MachineAssemblyObject>
 YulStack::assembleWithDeployed(std::optional<std::string_view> _deployName, bool _viaSSACFG)
 {
-	yulAssert(m_charStream);
-
 	auto [creationAssembly, deployedAssembly] = assembleEVMWithDeployed(_deployName, _viaSSACFG);
 	if (!creationAssembly)
 	{
@@ -259,7 +343,7 @@ YulStack::assembleWithDeployed(std::optional<std::string_view> _deployName, bool
 
 	MachineAssemblyObject creationObject;
 	MachineAssemblyObject deployedObject;
-	std::map<std::string, unsigned> const yulSourceIndices{{m_charStream->name(), 0}};
+	std::map<std::string, unsigned> const yulSourceIndices{{m_sourceName, 0}};
 	// ETHDebug preserves the Solidity source IDs carried by each object's @use-src annotation.
 	auto const buildEthdebugSourceIndices = [&](Object const& _object) {
 		std::map<std::string, unsigned> sourceIndices;
@@ -316,21 +400,23 @@ YulStack::assembleWithDeployed(std::optional<std::string_view> _deployName, bool
 	}
 	catch (Error const& _error)
 	{
-		m_errorReporter.codeGenerationError(_error);
+		ErrorReporter(m_errors).codeGenerationError(_error);
 		return {MachineAssemblyObject{}, MachineAssemblyObject{}};
 	}
 	catch (UnimplementedFeatureError const& _error)
 	{
-		reportUnimplementedFeatureError(_error);
+		ErrorReporter errorReporter(m_errors);
+		reportUnimplementedFeatureError(errorReporter, _error, m_sourceName);
 		return {MachineAssemblyObject{}, MachineAssemblyObject{}};
 	}
 
 	yulAssert(creationObject.bytecode);
 
+	ErrorReporter errorReporter(m_errors);
 	langutil::checkCodeSizeLimits(
-		m_errorReporter,
+		errorReporter,
 		m_evmVersion,
-		SourceLocation{-1, -1, std::make_shared<std::string>(m_charStream->name())},
+		SourceLocation{-1, -1, std::make_shared<std::string>(m_sourceName)},
 		"Yul object",
 		creationObject.bytecode->bytecode.size(),
 		deployedObject.bytecode ? deployedObject.bytecode->bytecode.size() : 0
@@ -342,10 +428,8 @@ YulStack::assembleWithDeployed(std::optional<std::string_view> _deployName, bool
 std::pair<std::shared_ptr<evmasm::Assembly>, std::shared_ptr<evmasm::Assembly>>
 YulStack::assembleEVMWithDeployed(std::optional<std::string_view> _deployName, bool _viaSSACFG)
 {
-	yulAssert(m_stackState >= AnalysisSuccessful);
-	yulAssert(m_parserResult, "");
-	yulAssert(m_parserResult->hasCode(), "");
-	yulAssert(m_parserResult->analysisInfo, "");
+	yulAssert(m_parserResult, "Analysis was not successful.");
+	yulAssert(m_parserResult->analysisInfo, "The object cannot be compiled because its optimization failed.");
 
 	evmasm::Assembly assembly(m_evmVersion, true, {});
 	EthAssemblyAdapter adapter(assembly);
@@ -392,12 +476,13 @@ YulStack::assembleEVMWithDeployed(std::optional<std::string_view> _deployName, b
 	}
 	catch (Error const& _error)
 	{
-		m_errorReporter.codeGenerationError(_error);
+		ErrorReporter(m_errors).codeGenerationError(_error);
 		return {nullptr, nullptr};
 	}
 	catch (UnimplementedFeatureError const& _error)
 	{
-		reportUnimplementedFeatureError(_error);
+		ErrorReporter errorReporter(m_errors);
+		reportUnimplementedFeatureError(errorReporter, _error, m_sourceName);
 		return {nullptr, nullptr};
 	}
 
@@ -406,9 +491,7 @@ YulStack::assembleEVMWithDeployed(std::optional<std::string_view> _deployName, b
 
 std::string YulStack::print() const
 {
-	yulAssert(m_stackState >= Parsed);
-	yulAssert(m_parserResult, "");
-	yulAssert(m_parserResult->hasCode(), "");
+	yulAssert(m_parserResult, "Analysis was not successful.");
 	return (m_debugInfoSelection.ethdebug ? "/// ethdebug: enabled\n" : "") + m_parserResult->toString(
 		m_debugInfoSelection,
 		m_soliditySourceProvider
@@ -417,32 +500,19 @@ std::string YulStack::print() const
 
 Json YulStack::astJson() const
 {
-	yulAssert(m_stackState >= Parsed);
-	yulAssert(m_parserResult, "");
-	yulAssert(m_parserResult->hasCode(), "");
+	yulAssert(m_parserResult, "Analysis was not successful.");
 	return  m_parserResult->toJson();
 }
 
 std::shared_ptr<Object> YulStack::parserResult() const
 {
-	yulAssert(m_stackState >= AnalysisSuccessful, "Analysis was not successful.");
-	yulAssert(m_parserResult, "");
-	yulAssert(m_parserResult->hasCode(), "");
+	yulAssert(m_parserResult, "Analysis was not successful.");
 	return m_parserResult;
 }
 
 Dialect const& YulStack::dialect() const
 {
-	yulAssert(m_stackState >= AnalysisSuccessful);
-	yulAssert(m_parserResult && m_parserResult->dialect());
+	yulAssert(m_parserResult, "Analysis was not successful.");
+	yulAssert(m_parserResult->dialect());
 	return *m_parserResult->dialect();
-}
-
-void YulStack::reportUnimplementedFeatureError(UnimplementedFeatureError const& _error)
-{
-	yulAssert(m_charStream);
-	yulAssert(_error.comment(), "Errors must include a message for the user.");
-	if (_error.sourceLocation().sourceName)
-		yulAssert(*_error.sourceLocation().sourceName == m_charStream->name());
-	m_errorReporter.unimplementedFeatureError(1920_error, _error.sourceLocation(), *_error.comment());
 }

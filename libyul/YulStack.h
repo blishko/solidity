@@ -38,6 +38,7 @@
 #include <libevmasm/LinkerObject.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace solidity::evmasm
@@ -63,19 +64,20 @@ struct MachineAssemblyObject
 	Json ethdebug = Json::object();
 };
 
-/*
- * Full assembly stack that can support EVM-assembly and Yul as input and EVM as output.
+class YulFrontend;
+
+/**
+ * Optimizes, prints and compiles a parsed and analyzed Yul object.
+ * Created by YulFrontend from successfully parsed and analyzed source.
  */
 class YulStack: public langutil::CharStreamProvider
 {
 public:
 	enum class Machine { EVM };
-	enum State {
-		Empty,
-		Parsed,
-		AnalysisSuccessful
-	};
 
+	/// @name Compatibility layer
+	/// Parsing through the stack itself, to be replaced by YulFrontend in the callers.
+	/// @{
 	YulStack():
 		YulStack(
 			langutil::EVMVersion{},
@@ -83,37 +85,31 @@ public:
 			langutil::DebugInfoSelection::Default()
 		)
 	{}
-
 	YulStack(
 		langutil::EVMVersion _evmVersion,
 		solidity::frontend::OptimiserSettings _optimiserSettings,
 		langutil::DebugInfoSelection const& _debugInfoSelection,
 		langutil::CharStreamProvider const* _soliditySourceProvider = nullptr,
 		std::shared_ptr<ObjectOptimizer> _objectOptimizer = nullptr
-	):
-		m_evmVersion(_evmVersion),
-		m_optimiserSettings(std::move(_optimiserSettings)),
-		m_debugInfoSelection(_debugInfoSelection),
-		m_soliditySourceProvider(_soliditySourceProvider),
-		m_errorReporter(m_errors),
-		m_objectOptimizer(_objectOptimizer ? std::move(_objectOptimizer) : std::make_shared<ObjectOptimizer>())
-	{}
+	);
 
 	/// @returns the char stream used during parsing
 	langutil::CharStream const& charStream(std::string const& _sourceName) const override;
 
 	/// Runs parsing and analysis steps, returns false if input cannot be assembled.
-	/// Multiple calls overwrite the previous state.
+	/// Can only be called once. Errors, warnings and infos found are added to @a errors().
 	bool parseAndAnalyze(std::string const& _sourceName, std::string const& _source);
+	/// @}
 
 	/// Run the optimizer suite. Can only be used with Yul or strict assembly.
 	/// If the settings (see constructor) disabled the optimizer, nothing is done here.
+	/// If the optimization fails, an error is reported and the object cannot be compiled anymore.
 	void optimize(bool _viaSSACFG = false);
 
-	/// Run the assembly step (should only be called after parseAndAnalyze).
+	/// Run the assembly step.
 	MachineAssemblyObject assemble(Machine _machine, bool _viaSSACFG = false);
 
-	/// Run the assembly step (should only be called after parseAndAnalyze).
+	/// Run the assembly step.
 	/// In addition to the value returned by @a assemble, returns
 	/// a second object that is the runtime code.
 	/// Only available for EVM.
@@ -123,7 +119,7 @@ public:
 		bool _viaSSACFG = false
 	);
 
-	/// Run the assembly step (should only be called after parseAndAnalyze).
+	/// Run the assembly step.
 	/// Similar to @a assemblyWithDeployed, but returns EVM assembly objects.
 	/// Only available for EVM.
 	std::pair<std::shared_ptr<evmasm::Assembly>, std::shared_ptr<evmasm::Assembly>>
@@ -132,12 +128,13 @@ public:
 		bool _viaSSACFG = false
 	);
 
-	/// @returns the errors generated during parsing, analysis (and potentially assembly).
+	/// @returns the errors generated during optimization and assembly.
+	/// Their source locations refer to the source the object was parsed from.
 	langutil::ErrorList const& errors() const { return m_errors; }
-	bool hasErrors() const { return m_errorReporter.hasErrors(); }
-	bool hasErrorsWarningsOrInfos() const { return m_errorReporter.hasErrorsWarningsOrInfos(); }
+	bool hasErrors() const { return langutil::Error::containsErrors(m_errors); }
+	bool hasErrorsWarningsOrInfos() const { return !m_errors.empty(); }
 
-	/// Pretty-print the input after having parsed it.
+	/// Pretty-print the object.
 	std::string print() const;
 	Json astJson() const;
 
@@ -149,38 +146,103 @@ public:
 	langutil::DebugInfoSelection debugInfoSelection() const { return m_debugInfoSelection; }
 
 private:
-	bool parse(std::string const& _sourceName, std::string const& _source);
-	bool analyzeParsed();
-	bool analyzeParsed(yul::Object& _object);
+	friend class YulFrontend;
+
+	YulStack(
+		langutil::EVMVersion _evmVersion,
+		solidity::frontend::OptimiserSettings _optimiserSettings,
+		langutil::DebugInfoSelection const& _debugInfoSelection,
+		langutil::CharStreamProvider const* _soliditySourceProvider,
+		std::shared_ptr<ObjectOptimizer> _objectOptimizer,
+		std::string _sourceName,
+		std::shared_ptr<Object> _object
+	);
 
 	void compileEVM(yul::AbstractAssembly& _assembly, bool _optimize, bool _viaSSACFG) const;
 
 	/// Prints the Yul object stored internally and parses it again.
 	/// This ensures that the debug info in the AST matches the source that printing would produce
 	/// rather than the initial source.
-	/// @warning Does not update the error list or the original source (@a m_charStream) to make
-	/// it possible to report errors to the user even after the optimization has been performed.
+	/// @warning Does not update the error list to make it possible to report errors to the user
+	/// even after the optimization has been performed.
 	void reparse();
-
-	void reportUnimplementedFeatureError(langutil::UnimplementedFeatureError const& _error);
 
 	langutil::EVMVersion m_evmVersion;
 	solidity::frontend::OptimiserSettings m_optimiserSettings;
 	langutil::DebugInfoSelection m_debugInfoSelection{};
-
 	/// Provider of the Solidity sources that the Yul code was generated from.
 	/// Necessary when code snippets are requested as a part of debug info. When null, code snippets are omitted.
 	/// NOTE: Not owned by YulStack, the user must ensure that it is not destroyed before the stack is.
 	langutil::CharStreamProvider const* m_soliditySourceProvider{};
+	std::shared_ptr<ObjectOptimizer> m_objectOptimizer;
 
-	std::unique_ptr<langutil::CharStream> m_charStream;
-
-	State m_stackState = Empty;
+	/// Name of the source the object was parsed from.
+	std::string m_sourceName;
 	std::shared_ptr<yul::Object> m_parserResult;
 	langutil::ErrorList m_errors;
-	langutil::ErrorReporter m_errorReporter;
 
+	/// Compatibility layer: the frontend that parsed the object in @a parseAndAnalyze.
+	std::shared_ptr<YulFrontend const> m_frontend;
+};
+
+/**
+ * Parses and analyzes Yul source code.
+ * Owns the source and the errors, warnings and infos found in it, and can provide the source to
+ * format them, as well as errors reported later by the YulStack created from the source.
+ */
+class YulFrontend: public langutil::CharStreamProvider
+{
+public:
+	YulFrontend():
+		YulFrontend(
+			langutil::EVMVersion{},
+			solidity::frontend::OptimiserSettings::none(),
+			langutil::DebugInfoSelection::Default()
+		)
+	{}
+	/// The settings are passed to the YulStack created from the analyzed object.
+	YulFrontend(
+		langutil::EVMVersion _evmVersion,
+		solidity::frontend::OptimiserSettings _optimiserSettings,
+		langutil::DebugInfoSelection const& _debugInfoSelection,
+		langutil::CharStreamProvider const* _soliditySourceProvider = nullptr,
+		std::shared_ptr<ObjectOptimizer> _objectOptimizer = nullptr
+	):
+		m_evmVersion(_evmVersion),
+		m_optimiserSettings(std::move(_optimiserSettings)),
+		m_debugInfoSelection(_debugInfoSelection),
+		m_soliditySourceProvider(_soliditySourceProvider),
+		m_objectOptimizer(_objectOptimizer ? std::move(_objectOptimizer) : std::make_shared<ObjectOptimizer>())
+	{}
+
+	/// @returns the char stream used during parsing
+	langutil::CharStream const& charStream(std::string const& _sourceName) const override;
+
+	/// Parses the source. Can only be called once.
+	/// @returns the parsed object or nullptr if the source could not be parsed.
+	std::shared_ptr<Object> parse(std::string const& _sourceName, std::string const& _source);
+	/// Analyzes an object returned by @a parse.
+	/// @returns the stack holding the analyzed object or nullopt if the analysis failed.
+	std::optional<YulStack> analyze(std::shared_ptr<Object> _object);
+	/// Runs @a parse and @a analyze.
+	std::optional<YulStack> parseAndAnalyze(std::string const& _sourceName, std::string const& _source);
+
+	/// @returns the errors, warnings and infos found during parsing and analysis.
+	langutil::ErrorList const& errors() const { return m_errors; }
+	bool hasErrors() const { return langutil::Error::containsErrors(m_errors); }
+	bool hasErrorsWarningsOrInfos() const { return !m_errors.empty(); }
+
+private:
+	bool analyze(Object& _object, langutil::ErrorReporter& _errorReporter);
+
+	langutil::EVMVersion m_evmVersion;
+	solidity::frontend::OptimiserSettings m_optimiserSettings;
+	langutil::DebugInfoSelection m_debugInfoSelection{};
+	langutil::CharStreamProvider const* m_soliditySourceProvider{};
 	std::shared_ptr<ObjectOptimizer> m_objectOptimizer;
+
+	std::unique_ptr<langutil::CharStream> m_charStream;
+	langutil::ErrorList m_errors;
 };
 
 }
