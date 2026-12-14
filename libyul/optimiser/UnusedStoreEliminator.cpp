@@ -68,11 +68,11 @@ void UnusedStoreEliminator::run(OptimiserStepContext& _context, Block& _ast)
 		values[name] = AssignedValue{referencesOnlySSAVariables ? expression : nullptr, {}};
 	}
 
-	bool const ignoreMemory = MSizeFinder::containsMSize(_context.dialect, _ast);
+	bool const ignoreMemory = MSizeFinder::containsMSize(_ast);
 	UnusedStoreEliminator rse{
 		_context.dialect,
 		functionSideEffects,
-		ControlFlowSideEffectsCollector{_context.dialect, _ast}.functionSideEffectsNamed(),
+		ControlFlowSideEffectsCollector{_ast}.functionSideEffectsNamed(),
 		values,
 		ignoreMemory
 	};
@@ -98,7 +98,6 @@ UnusedStoreEliminator::UnusedStoreEliminator(
 	std::map<YulName, AssignedValue> const& _ssaValues,
 	bool _ignoreMemory
 ):
-	UnusedStoreBase(_dialect),
 	m_ignoreMemory(_ignoreMemory),
 	m_functionSideEffects(_functionSideEffects),
 	m_controlFlowSideEffects(std::move(_controlFlowSideEffects)),

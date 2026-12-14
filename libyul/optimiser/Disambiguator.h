@@ -45,7 +45,6 @@ public:
 		std::set<YulName> const& _externallyUsedIdentifiers = {}
 	):
 		m_info(_analysisInfo),
-		m_dialect(_dialect),
 		m_externallyUsedIdentifiers(_externallyUsedIdentifiers),
 		m_nameDispenser(_dialect, m_externallyUsedIdentifiers)
 	{
@@ -62,7 +61,6 @@ protected:
 	void leaveScopeInternal(Scope& _scope);
 
 	AsmAnalysisInfo const& m_info;
-	Dialect const& m_dialect;
 	std::set<YulName> const& m_externallyUsedIdentifiers;
 
 	std::vector<Scope*> m_scopes;

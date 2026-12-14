@@ -39,11 +39,10 @@
 using namespace solidity;
 using namespace solidity::yul;
 
-void UnusedAssignEliminator::run(OptimiserStepContext& _context, Block& _ast)
+void UnusedAssignEliminator::run(OptimiserStepContext&, Block& _ast)
 {
 	UnusedAssignEliminator uae{
-		_context.dialect,
-		ControlFlowSideEffectsCollector{_context.dialect, _ast}.functionSideEffectsNamed()
+		ControlFlowSideEffectsCollector{_ast}.functionSideEffectsNamed()
 	};
 	uae(_ast);
 
@@ -120,7 +119,7 @@ void UnusedAssignEliminator::visit(Statement const& _statement)
 	{
 		// We do not remove assignments whose values might have side-effects,
 		// but clear the active stores to the assigned variables in any case.
-		if (SideEffectsCollector{m_dialect, *assignment->value}.movable())
+		if (SideEffectsCollector{*assignment->value}.movable())
 		{
 			m_allStores.insert(&_statement);
 			for (auto const& var: assignment->variableNames)

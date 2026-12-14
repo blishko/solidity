@@ -31,7 +31,6 @@
 namespace solidity::yul
 {
 
-class Dialect;
 struct OptimiserStepContext;
 
 /**
@@ -69,10 +68,7 @@ public:
 	void operator()(Block& _block) override;
 
 private:
-	ExpressionSplitter(
-		Dialect const& _dialect,
-		NameDispenser& _nameDispenser
-	);
+	explicit ExpressionSplitter(NameDispenser& _nameDispenser);
 	~ExpressionSplitter() override;
 
 	/// Replaces the expression by a variable if it is a function call or functional
@@ -83,7 +79,6 @@ private:
 	/// List of statements that should go in front of the currently visited AST element,
 	/// at the statement level.
 	std::vector<Statement> m_statementsToPrefix;
-	Dialect const& m_dialect;
 	NameDispenser& m_nameDispenser;
 };
 

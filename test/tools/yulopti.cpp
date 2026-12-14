@@ -191,10 +191,10 @@ public:
 			// The FunctionHoister and ForLoopInitRewriter establish what instrumentWithFactChecks requires.
 			OptimiserSuite{m_context}.runSequence("ho", instrumented);
 			std::cerr << "facts: " << yul::test::instrumentWithFactChecks(m_dialect, instrumented).size() << std::endl;
-			std::cout << AsmPrinter{m_dialect}(instrumented) << std::endl;
+			std::cout << AsmPrinter{}(instrumented) << std::endl;
 		}
 		else
-			std::cout << AsmPrinter{m_dialect}(*m_astRoot) << std::endl;
+			std::cout << AsmPrinter{}(*m_astRoot) << std::endl;
 	}
 
 	void runInteractive(std::string _source, bool _disambiguated = false)
@@ -242,7 +242,7 @@ public:
 							*m_astRoot
 						);
 				}
-				_source = AsmPrinter{m_dialect}(*m_astRoot);
+				_source = AsmPrinter{}(*m_astRoot);
 			}
 			catch (...)
 			{

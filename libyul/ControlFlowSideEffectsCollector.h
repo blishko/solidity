@@ -29,7 +29,6 @@
 namespace solidity::yul
 {
 
-class Dialect;
 
 struct ControlFlowNode
 {
@@ -91,10 +90,7 @@ private:
 class ControlFlowSideEffectsCollector
 {
 public:
-	explicit ControlFlowSideEffectsCollector(
-		Dialect const& _dialect,
-		Block const& _ast
-	);
+	explicit ControlFlowSideEffectsCollector(Block const& _ast);
 
 	util::unordered_flat_map<FunctionDefinition const*, ControlFlowSideEffects> const& functionSideEffects() const
 	{
@@ -121,7 +117,6 @@ private:
 	/// `*_node->functionCall`.
 	void recordReachabilityAndQueue(FunctionDefinition const& _function, ControlFlowNode const* _node);
 
-	Dialect const& m_dialect;
 	ControlFlowBuilder m_cfgBuilder;
 	/// Function references, but only for calls to user-defined functions.
 	util::unordered_flat_map<FunctionCall const*, FunctionDefinition const*> m_functionReferences;

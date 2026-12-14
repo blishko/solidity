@@ -49,7 +49,6 @@ namespace
 class AccessArgumentCollector: public ASTWalker
 {
 public:
-	explicit AccessArgumentCollector(Dialect const& _dialect): m_dialect(_dialect) {}
 	using ASTWalker::operator();
 	void operator()(FunctionCall const& _call) override
 	{
@@ -63,9 +62,6 @@ public:
 		ASTWalker::operator()(_call);
 	}
 	std::set<YulName> accessArguments;
-
-private:
-	Dialect const& m_dialect;
 };
 
 /// A DataFlowAnalyzer that records, for each statement, the facts it claims right before it.
@@ -104,7 +100,7 @@ private:
 		Block onViolation;
 		onViolation.statements.emplace_back(ExpressionStatement{{}, call("mstore", number(0), number(facts.size()))});
 		onViolation.statements.emplace_back(ExpressionStatement{{}, call("revert", number(0), number(32))});
-		facts.push_back(std::visit(AsmPrinter{m_dialect}, _fact));
+		facts.push_back(std::visit(AsmPrinter{}, _fact));
 		m_checks.emplace_back(
 			If{{}, std::make_unique<Expression>(call("iszero", std::move(_fact))), std::move(onViolation)}
 		);
@@ -228,7 +224,7 @@ private:
 
 std::vector<std::string> solidity::yul::test::instrumentWithFactChecks(Dialect const& _dialect, Block& _ast)
 {
-	AccessArgumentCollector collector{_dialect};
+	AccessArgumentCollector collector;
 	collector(_ast);
 	FactRecorder recorder{_dialect, _ast, std::move(collector.accessArguments)};
 	recorder(_ast);

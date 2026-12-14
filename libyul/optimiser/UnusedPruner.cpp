@@ -85,7 +85,7 @@ void UnusedPruner::operator()(Block& _block)
 				if (!varDecl.value)
 					statement = Block{std::move(varDecl.debugData), {}};
 				else if (
-					SideEffectsCollector(m_dialect, *varDecl.value, m_functionSideEffects).
+					SideEffectsCollector(*varDecl.value, m_functionSideEffects).
 					canBeRemoved(m_allowMSizeOptimization)
 				)
 				{
@@ -104,7 +104,7 @@ void UnusedPruner::operator()(Block& _block)
 		{
 			ExpressionStatement& exprStmt = std::get<ExpressionStatement>(statement);
 			if (
-				SideEffectsCollector(m_dialect, exprStmt.expression, m_functionSideEffects).
+				SideEffectsCollector(exprStmt.expression, m_functionSideEffects).
 				canBeRemoved(m_allowMSizeOptimization)
 			)
 			{
@@ -149,7 +149,7 @@ void UnusedPruner::runUntilStabilisedOnFullAST(
 {
 	std::map<FunctionHandle, SideEffects> functionSideEffects =
 		SideEffectsPropagator::sideEffects(CallGraphGenerator::callGraph(_ast));
-	bool allowMSizeOptimization = !MSizeFinder::containsMSize(_dialect, _ast);
+	bool allowMSizeOptimization = !MSizeFinder::containsMSize(_ast);
 	runUntilStabilised(_dialect, _ast, allowMSizeOptimization, &functionSideEffects, _externallyUsedFunctions);
 }
 

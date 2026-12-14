@@ -31,7 +31,6 @@
 
 namespace solidity::yul
 {
-class Dialect;
 
 /**
  * Specific AST walker that determines side-effect free-ness and movability of code.
@@ -41,22 +40,18 @@ class SideEffectsCollector: public ASTWalker
 {
 public:
 	explicit SideEffectsCollector(
-		Dialect const& _dialect,
 		std::map<FunctionHandle, SideEffects> const* _functionSideEffects = nullptr
-	): m_dialect(_dialect), m_functionSideEffects(_functionSideEffects) {}
+	): m_functionSideEffects(_functionSideEffects) {}
 	SideEffectsCollector(
-		Dialect const& _dialect,
 		Expression const& _expression,
 		std::map<FunctionHandle, SideEffects> const* _functionSideEffects = nullptr
 	);
-	SideEffectsCollector(Dialect const& _dialect, Statement const& _statement);
+	explicit SideEffectsCollector(Statement const& _statement);
 	SideEffectsCollector(
-		Dialect const& _dialect,
 		Block const& _ast,
 		std::map<FunctionHandle, SideEffects> const* _functionSideEffects = nullptr
 	);
 	SideEffectsCollector(
-		Dialect const& _dialect,
 		ForLoop const& _ast,
 		std::map<FunctionHandle, SideEffects> const* _functionSideEffects = nullptr
 	);
@@ -116,7 +111,6 @@ public:
 	SideEffects sideEffects() { return m_sideEffects; }
 
 private:
-	Dialect const& m_dialect;
 	std::map<FunctionHandle, SideEffects> const* m_functionSideEffects = nullptr;
 	SideEffects m_sideEffects;
 };
@@ -124,7 +118,7 @@ private:
 /**
  * This class can be used to determine the side-effects of user-defined functions.
  *
- * It is given a dialect and a mapping that represents the direct calls from user-defined
+ * It is given a mapping that represents the direct calls from user-defined
  * functions to other user-defined functions and built-in functions.
  */
 class SideEffectsPropagator
@@ -145,15 +139,14 @@ public:
 class MSizeFinder: public ASTWalker
 {
 public:
-	static bool containsMSize(Dialect const& _dialect, Block const& _ast);
+	static bool containsMSize(Block const& _ast);
 	static bool containsMSize(Object const& _object);
 
 	using ASTWalker::operator();
 	void operator()(FunctionCall const& _funCall) override;
 
 private:
-	MSizeFinder(Dialect const& _dialect): m_dialect(_dialect) {}
-	Dialect const& m_dialect;
+	MSizeFinder() = default;
 	bool m_msizeFound = false;
 };
 
@@ -191,10 +184,9 @@ class MovableChecker: public SideEffectsCollector
 {
 public:
 	explicit MovableChecker(
-		Dialect const& _dialect,
 		std::map<FunctionHandle, SideEffects> const* _functionSideEffects = nullptr
-	): SideEffectsCollector(_dialect, _functionSideEffects) {}
-	MovableChecker(Dialect const& _dialect, Expression const& _expression);
+	): SideEffectsCollector(_functionSideEffects) {}
+	explicit MovableChecker(Expression const& _expression);
 
 	void operator()(Identifier const& _identifier) override;
 
@@ -226,10 +218,9 @@ public:
 	/// exit regularly, the property is set to "FlowOut".
 	enum class ControlFlow { FlowOut, Break, Continue, Terminate, Leave };
 
-	TerminationFinder(
-		Dialect const& _dialect,
+	explicit TerminationFinder(
 		std::map<YulName, ControlFlowSideEffects> const* _functionSideEffects = nullptr
-	): m_dialect(_dialect), m_functionSideEffects(_functionSideEffects) {}
+	): m_functionSideEffects(_functionSideEffects) {}
 
 	/// @returns the index of the first statement in the provided sequence
 	/// that is an unconditional ``break``, ``continue``, ``leave`` or a
@@ -252,7 +243,6 @@ public:
 	bool containsNonContinuingFunctionCall(Expression const& _expr);
 
 private:
-	Dialect const& m_dialect;
 	std::map<YulName, ControlFlowSideEffects> const* m_functionSideEffects;
 };
 

@@ -34,13 +34,10 @@ using namespace solidity;
 using namespace solidity::util;
 using namespace solidity::yul;
 
-void DeadCodeEliminator::run(OptimiserStepContext& _context, Block& _ast)
+void DeadCodeEliminator::run(OptimiserStepContext&, Block& _ast)
 {
-	ControlFlowSideEffectsCollector sideEffects(_context.dialect, _ast);
-	DeadCodeEliminator{
-		_context.dialect,
-		sideEffects.functionSideEffectsNamed()
-	}(_ast);
+	ControlFlowSideEffectsCollector sideEffects(_ast);
+	DeadCodeEliminator{sideEffects.functionSideEffectsNamed()}(_ast);
 }
 
 void DeadCodeEliminator::operator()(ForLoop& _for)
@@ -53,7 +50,7 @@ void DeadCodeEliminator::operator()(Block& _block)
 {
 	TerminationFinder::ControlFlow controlFlowChange;
 	size_t index;
-	std::tie(controlFlowChange, index) = TerminationFinder{m_dialect, &m_functionSideEffects}.firstUnconditionalControlFlowChange(_block.statements);
+	std::tie(controlFlowChange, index) = TerminationFinder{&m_functionSideEffects}.firstUnconditionalControlFlowChange(_block.statements);
 
 	// Erase everything after the terminating statement that is not a function definition.
 	if (controlFlowChange != TerminationFinder::ControlFlow::FlowOut && index != std::numeric_limits<size_t>::max())

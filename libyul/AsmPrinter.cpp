@@ -23,7 +23,6 @@
 
 #include <libyul/AsmPrinter.h>
 #include <libyul/AST.h>
-#include <libyul/Dialect.h>
 #include <libyul/Exceptions.h>
 #include <libyul/Utilities.h>
 #include <libyul/backends/evm/EVMBuiltins.h>
@@ -50,7 +49,7 @@ std::string AsmPrinter::format(
 	DebugInfoSelection const& _debugInfoSelection,
 	CharStreamProvider const* _soliditySourceProvider)
 {
-	return AsmPrinter{_ast.dialect(), _sourceIndexToName, _debugInfoSelection, _soliditySourceProvider}(_ast.root());
+	return AsmPrinter{_sourceIndexToName, _debugInfoSelection, _soliditySourceProvider}(_ast.root());
 }
 
 

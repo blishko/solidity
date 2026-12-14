@@ -49,13 +49,11 @@ public:
 
 private:
 	explicit LoopInvariantCodeMotion(
-		Dialect const& _dialect,
 		util::unordered_flat_set<YulName> const& _ssaVariables,
 		std::map<FunctionHandle, SideEffects> const& _functionSideEffects,
 		bool _containsMSize
 	):
 		m_containsMSize(_containsMSize),
-		m_dialect(_dialect),
 		m_ssaVariables(_ssaVariables),
 		m_functionSideEffects(_functionSideEffects)
 	{ }
@@ -69,7 +67,6 @@ private:
 	std::optional<std::vector<Statement>> rewriteLoop(ForLoop& _for);
 
 	bool m_containsMSize = true;
-	Dialect const& m_dialect;
 	util::unordered_flat_set<YulName> const& m_ssaVariables;
 	std::map<FunctionHandle, SideEffects> const& m_functionSideEffects;
 };

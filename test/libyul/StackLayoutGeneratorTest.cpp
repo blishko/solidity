@@ -72,8 +72,8 @@ static std::string variableSlotToString(VariableSlot const& _slot)
 class StackLayoutPrinter
 {
 public:
-	StackLayoutPrinter(std::ostream& _stream, StackLayout const& _stackLayout, Dialect const& _dialect):
-	m_stream(_stream), m_stackLayout(_stackLayout), m_dialect(_dialect)
+	StackLayoutPrinter(std::ostream& _stream, StackLayout const& _stackLayout):
+	m_stream(_stream), m_stackLayout(_stackLayout)
 	{
 	}
 	void operator()(CFG::BasicBlock const& _block, bool _isMainEntry = true)
@@ -215,7 +215,6 @@ private:
 	}
 	std::ostream& m_stream;
 	StackLayout const& m_stackLayout;
-	Dialect const& m_dialect;
 	std::map<CFG::BasicBlock const*, size_t> m_blockIds;
 	size_t m_blockCount = 0;
 	std::list<CFG::BasicBlock const*> m_blocksToPrint;
@@ -246,7 +245,7 @@ TestCase::TestResult StackLayoutGeneratorTest::run(std::ostream& _stream, std::s
 	StackLayout stackLayout = StackLayoutGenerator::run(*cfg, *evmDialect);
 
 	output << "digraph CFG {\nnodesep=0.7;\nnode[shape=box];\n\n";
-	StackLayoutPrinter printer{output, stackLayout, yulStack.dialect()};
+	StackLayoutPrinter printer{output, stackLayout};
 	printer(*cfg->entry);
 	for (auto function: cfg->functions)
 		printer(cfg->functionInfo.at(function));

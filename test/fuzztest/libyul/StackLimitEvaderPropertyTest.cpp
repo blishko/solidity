@@ -410,7 +410,7 @@ static void RelocationPreservesProgramBehaviour(FuzzInput const& _input)
 	std::vector<std::set<FunctionID>> const adjacency = buildAdjacency(numFunctions, edges);
 	std::string const source = generateProgram(numFunctions, adjacency, variableCounts);
 
-	static auto constexpr printAst = [](Dialect const& _dialect, Block const& _root) { return AsmPrinter{_dialect}(_root); };
+	static auto constexpr printAst = [](Block const& _root) { return AsmPrinter{}(_root); };
 
 	YulStack yulStack;
 	ASSERT_TRUE(yulStack.parseAndAnalyze("source", source)) << source;
@@ -470,7 +470,7 @@ static void RelocationPreservesProgramBehaviour(FuzzInput const& _input)
 		formatTrace(originalRun.storageWrites),
 		formatTrace(rewrittenRun.storageWrites),
 		yulStack.print(),
-		printAst(*dialect, transformedAst)
+		printAst(transformedAst)
 	);
 	// memoryguard value didn't shrink
 	ASSERT_TRUE(rewrittenRun.memoryGuardValue >= originalRun.memoryGuardValue);
@@ -486,7 +486,7 @@ static void RelocationPreservesProgramBehaviour(FuzzInput const& _input)
 			reservedMemoryStart,
 			rewrittenRun.memoryGuardValue.str(),
 			yulStack.print(),
-			printAst(*dialect, transformedAst)
+			printAst(transformedAst)
 		);
 	}
 }

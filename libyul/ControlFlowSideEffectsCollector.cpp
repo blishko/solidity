@@ -19,7 +19,6 @@
 #include <libyul/ControlFlowSideEffectsCollector.h>
 
 #include <libyul/AST.h>
-#include <libyul/Dialect.h>
 #include <libyul/FunctionReferenceResolver.h>
 #include <libyul/Utilities.h>
 #include <libyul/backends/evm/EVMBuiltins.h>
@@ -168,11 +167,7 @@ ControlFlowNode* ControlFlowBuilder::newNode()
 }
 
 
-ControlFlowSideEffectsCollector::ControlFlowSideEffectsCollector(
-	Dialect const& _dialect,
-	Block const& _ast
-):
-	m_dialect(_dialect),
+ControlFlowSideEffectsCollector::ControlFlowSideEffectsCollector(Block const& _ast):
 	m_cfgBuilder(_ast),
 	m_functionReferences(FunctionReferenceResolver{_ast}.references())
 {

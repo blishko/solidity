@@ -24,7 +24,6 @@
 #include <libyul/optimiser/OptimizerUtilities.h>
 #include <libyul/Exceptions.h>
 #include <libyul/AST.h>
-#include <libyul/Dialect.h>
 #include <libyul/Utilities.h>
 #include <libyul/backends/evm/EVMBuiltins.h>
 
@@ -40,37 +39,33 @@ using namespace solidity::yul;
 
 
 SideEffectsCollector::SideEffectsCollector(
-		Dialect const& _dialect,
 		Expression const& _expression,
 		std::map<FunctionHandle, SideEffects> const* _functionSideEffects
 ):
-	SideEffectsCollector(_dialect, _functionSideEffects)
+	SideEffectsCollector(_functionSideEffects)
 {
 	visit(_expression);
 }
 
-SideEffectsCollector::SideEffectsCollector(Dialect const& _dialect, Statement const& _statement):
-	SideEffectsCollector(_dialect)
+SideEffectsCollector::SideEffectsCollector(Statement const& _statement)
 {
 	visit(_statement);
 }
 
 SideEffectsCollector::SideEffectsCollector(
-	Dialect const& _dialect,
 	Block const& _ast,
 	std::map<FunctionHandle, SideEffects> const* _functionSideEffects
 ):
-	SideEffectsCollector(_dialect, _functionSideEffects)
+	SideEffectsCollector(_functionSideEffects)
 {
 	operator()(_ast);
 }
 
 SideEffectsCollector::SideEffectsCollector(
-	Dialect const& _dialect,
 	ForLoop const& _ast,
 	std::map<FunctionHandle, SideEffects> const* _functionSideEffects
 ):
-	SideEffectsCollector(_dialect, _functionSideEffects)
+	SideEffectsCollector(_functionSideEffects)
 {
 	operator()(_ast);
 }
@@ -88,17 +83,16 @@ void SideEffectsCollector::operator()(FunctionCall const& _functionCall)
 		m_sideEffects += SideEffects::worst();
 }
 
-bool MSizeFinder::containsMSize(Dialect const& _dialect, Block const& _ast)
+bool MSizeFinder::containsMSize(Block const& _ast)
 {
-	MSizeFinder finder(_dialect);
+	MSizeFinder finder;
 	finder(_ast);
 	return finder.m_msizeFound;
 }
 
 bool MSizeFinder::containsMSize(Object const& _object)
 {
-	yulAssert(_object.dialect());
-	if (containsMSize(*_object.dialect(), _object.code()->root()))
+	if (containsMSize(_object.code()->root()))
 		return true;
 
 	for (std::shared_ptr<ObjectNode> const& node: _object.subObjects)
@@ -170,8 +164,7 @@ std::map<FunctionHandle, SideEffects> SideEffectsPropagator::sideEffects(CallGra
 	return ret;
 }
 
-MovableChecker::MovableChecker(Dialect const& _dialect, Expression const& _expression):
-	MovableChecker(_dialect)
+MovableChecker::MovableChecker(Expression const& _expression)
 {
 	visit(_expression);
 }

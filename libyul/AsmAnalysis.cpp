@@ -145,7 +145,7 @@ AsmAnalysisInfo AsmAnalyzer::analyzeStrictAssertCorrect(
 		yulAssert(errors.hasErrors(), "Yul analysis failed but did not report any errors.");
 		yulAssert(false, fmt::format(
 			"{}\n\nExpected valid Yul, but errors were reported during analysis:\n{}",
-			AsmPrinter{_dialect}(_astRoot),
+			AsmPrinter{}(_astRoot),
 			formatErrors(errorList)
 		));
 	}

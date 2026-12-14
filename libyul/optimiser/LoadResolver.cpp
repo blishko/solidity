@@ -43,7 +43,7 @@ using namespace solidity::yul;
 
 void LoadResolver::run(OptimiserStepContext& _context, Block& _ast)
 {
-	bool containsMSize = MSizeFinder::containsMSize(_context.dialect, _ast);
+	bool containsMSize = MSizeFinder::containsMSize(_ast);
 	LoadResolver{
 		_context.dialect,
 		SideEffectsPropagator::sideEffects(CallGraphGenerator::callGraph(_ast)),

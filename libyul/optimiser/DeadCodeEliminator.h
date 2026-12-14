@@ -30,7 +30,6 @@
 
 namespace solidity::yul
 {
-class Dialect;
 struct OptimiserStepContext;
 
 /**
@@ -60,12 +59,10 @@ public:
 	void operator()(Block& _block) override;
 
 private:
-	DeadCodeEliminator(
-		Dialect const& _dialect,
+	explicit DeadCodeEliminator(
 		std::map<YulName, ControlFlowSideEffects> _sideEffects
-	): m_dialect(_dialect), m_functionSideEffects(std::move(_sideEffects)) {}
+	): m_functionSideEffects(std::move(_sideEffects)) {}
 
-	Dialect const& m_dialect;
 	std::map<YulName, ControlFlowSideEffects> m_functionSideEffects;
 };
 

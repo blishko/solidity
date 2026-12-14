@@ -18,7 +18,7 @@
 
 #include <libsolidity/analysis/ViewPureChecker.h>
 #include <libsolidity/ast/ExperimentalFeatures.h>
-#include <libyul/backends/evm/EVMDialect.h>
+#include <libyul/backends/evm/EVMBuiltins.h>
 #include <libyul/AST.h>
 #include <libyul/Utilities.h>
 #include <liblangutil/ErrorReporter.h>
@@ -39,10 +39,8 @@ class AssemblyViewPureChecker
 {
 public:
 	explicit AssemblyViewPureChecker(
-		yul::Dialect const& _dialect,
 		std::function<void(StateMutability, SourceLocation const&)> _reportMutability
 	):
-		m_dialect(_dialect),
 		m_reportMutability(std::move(_reportMutability)) {}
 
 	void operator()(yul::Literal const&) {}
@@ -119,7 +117,6 @@ private:
 			m_reportMutability(StateMutability::View, _location);
 	}
 
-	yul::Dialect const& m_dialect;
 	std::function<void(StateMutability, SourceLocation const&)> m_reportMutability;
 };
 
@@ -224,7 +221,6 @@ void ViewPureChecker::endVisit(Identifier const& _identifier)
 void ViewPureChecker::endVisit(InlineAssembly const& _inlineAssembly)
 {
 	AssemblyViewPureChecker{
-		_inlineAssembly.dialect(),
 		[&](StateMutability _mutability, SourceLocation const& _location) { reportMutability(_mutability, _location); }
 	}(_inlineAssembly.operations().root());
 }

@@ -68,9 +68,8 @@ static std::string variableSlotToString(VariableSlot const& _slot)
 class ControlFlowGraphPrinter
 {
 public:
-	ControlFlowGraphPrinter(std::ostream& _stream, Dialect const& _dialect):
-		m_stream(_stream),
-		m_dialect(_dialect)
+	explicit ControlFlowGraphPrinter(std::ostream& _stream):
+		m_stream(_stream)
 	{
 	}
 	void operator()(CFG::BasicBlock const& _block, bool _isMainEntry = true)
@@ -197,7 +196,6 @@ private:
 		return id;
 	}
 	std::ostream& m_stream;
-	Dialect const& m_dialect;
 	std::map<CFG::BasicBlock const*, size_t> m_blockIds;
 	size_t m_blockCount = 0;
 	std::list<CFG::BasicBlock const*> m_blocksToPrint;
@@ -222,7 +220,7 @@ TestCase::TestResult ControlFlowGraphTest::run(std::ostream& _stream, std::strin
 	);
 
 	output << "digraph CFG {\nnodesep=0.7;\nnode[shape=box];\n\n";
-	ControlFlowGraphPrinter printer{output, yulStack.dialect()};
+	ControlFlowGraphPrinter printer{output};
 	printer(*cfg->entry);
 	for (auto function: cfg->functions)
 		printer(cfg->functionInfo.at(function));

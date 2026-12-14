@@ -165,7 +165,7 @@ void checkFactsHold(
 
 	Block ast = runSteps(*object, _steps);
 
-	std::string const analyzedCode = AsmPrinter{dialect}(ast);
+	std::string const analyzedCode = AsmPrinter{}(ast);
 	std::vector<std::string> const facts = instrumentWithFactChecks(dialect, ast);
 	++statistics.checkedPrograms;
 	statistics.facts += facts.size();

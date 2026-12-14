@@ -77,7 +77,7 @@ std::unique_ptr<ControlFlowGraphs> SSACFGBuilder::build(
 	bool _generateDebugInfo
 )
 {
-	ControlFlowSideEffectsCollector sideEffects(_dialect, _block);
+	ControlFlowSideEffectsCollector sideEffects(_block);
 
 	auto controlFlowGraphs = std::make_unique<ControlFlowGraphs>();
 	controlFlowGraphs->functionGraphs.emplace_back(std::make_unique<SSACFG>(

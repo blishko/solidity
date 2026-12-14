@@ -252,7 +252,7 @@ std::tuple<bool, Block> StackCompressor::run(
 			_optimizeStackAllocation &&
 			evmDialect->providesObjectAccess();
 	}
-	bool allowMSizeOptimization = !MSizeFinder::containsMSize(*_object.dialect(), _object.code()->root());
+	bool allowMSizeOptimization = !MSizeFinder::containsMSize(_object.code()->root());
 	Block astRoot = std::get<Block>(ASTCopier{}(_object.code()->root()));
 	if (usesOptimizedCodeGenerator)
 	{

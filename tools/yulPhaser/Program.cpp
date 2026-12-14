@@ -110,7 +110,7 @@ std::ostream& phaser::operator<<(std::ostream& _stream, Program const& _program)
 
 std::string Program::toJson() const
 {
-	Json serializedAst = AsmJsonConverter(m_dialect, 0)(m_ast->root());
+	Json serializedAst = AsmJsonConverter(0)(m_ast->root());
 	return jsonPrettyPrint(removeNullMembers(std::move(serializedAst)));
 }
 

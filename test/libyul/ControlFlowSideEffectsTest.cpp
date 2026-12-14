@@ -68,10 +68,7 @@ TestCase::TestResult ControlFlowSideEffectsTest::run(std::ostream& _stream, std:
 		return TestResult::FatalError;
 	}
 
-	ControlFlowSideEffectsCollector sideEffects(
-		yulStack.dialect(),
-		yulStack.parserResult()->code()->root()
-	);
+	ControlFlowSideEffectsCollector sideEffects(yulStack.parserResult()->code()->root());
 	m_obtainedResult.clear();
 	forEach<FunctionDefinition const>(yulStack.parserResult()->code()->root(), [&](FunctionDefinition const& _fun) {
 		std::string effectStr = toString(sideEffects.functionSideEffects().at(&_fun));

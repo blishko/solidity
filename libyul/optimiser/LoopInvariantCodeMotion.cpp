@@ -30,13 +30,13 @@
 using namespace solidity;
 using namespace solidity::yul;
 
-void LoopInvariantCodeMotion::run(OptimiserStepContext& _context, Block& _ast)
+void LoopInvariantCodeMotion::run(OptimiserStepContext&, Block& _ast)
 {
 	std::map<FunctionHandle, SideEffects> functionSideEffects =
 		SideEffectsPropagator::sideEffects(CallGraphGenerator::callGraph(_ast));
-	bool containsMSize = MSizeFinder::containsMSize(_context.dialect, _ast);
+	bool containsMSize = MSizeFinder::containsMSize(_ast);
 	util::unordered_flat_set<YulName> ssaVars = SSAValueTracker::ssaVariables(_ast);
-	LoopInvariantCodeMotion{_context.dialect, ssaVars, functionSideEffects, containsMSize}(_ast);
+	LoopInvariantCodeMotion{ssaVars, functionSideEffects, containsMSize}(_ast);
 }
 
 void LoopInvariantCodeMotion::operator()(Block& _block)
@@ -73,7 +73,7 @@ bool LoopInvariantCodeMotion::canBePromoted(
 		for (auto const& ref: VariableReferencesCounter::countReferences(*_varDecl.value))
 			if (_varsDefinedInCurrentScope.count(ref.first) || !m_ssaVariables.count(ref.first))
 				return false;
-		SideEffectsCollector sideEffects{m_dialect, *_varDecl.value, &m_functionSideEffects};
+		SideEffectsCollector sideEffects{*_varDecl.value, &m_functionSideEffects};
 		if (!sideEffects.movableRelativeTo(_forLoopSideEffects, m_containsMSize))
 			return false;
 	}
@@ -85,7 +85,7 @@ std::optional<std::vector<Statement>> LoopInvariantCodeMotion::rewriteLoop(ForLo
 	assertThrow(_for.pre.statements.empty(), OptimizerException, "");
 
 	auto forLoopSideEffects =
-		SideEffectsCollector{m_dialect, _for, &m_functionSideEffects}.sideEffects();
+		SideEffectsCollector{_for, &m_functionSideEffects}.sideEffects();
 
 	std::vector<Statement> replacement;
 	for (Block* block: {&_for.post, &_for.body})

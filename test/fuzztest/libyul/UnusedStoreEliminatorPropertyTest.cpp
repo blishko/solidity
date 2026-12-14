@@ -180,8 +180,8 @@ void checkRemovedStoresUnobservable(
 	AST const reference(dialect, runSteps(*object, referenceSteps));
 	AST const eliminated(dialect, runSteps(*object, referenceSteps + "S"));
 
-	std::string const referenceCode = AsmPrinter{dialect}(reference.root());
-	std::string const eliminatedCode = AsmPrinter{dialect}(eliminated.root());
+	std::string const referenceCode = AsmPrinter{}(reference.root());
+	std::string const eliminatedCode = AsmPrinter{}(eliminated.root());
 	++statistics.programs;
 	if (referenceCode == eliminatedCode)
 		return;

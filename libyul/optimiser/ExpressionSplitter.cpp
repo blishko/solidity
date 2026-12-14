@@ -25,7 +25,6 @@
 #include <libyul/optimiser/OptimiserStep.h>
 
 #include <libyul/AST.h>
-#include <libyul/Dialect.h>
 #include <libyul/Utilities.h>
 #include <libyul/backends/evm/EVMBuiltins.h>
 
@@ -36,8 +35,7 @@ using namespace solidity::yul;
 using namespace solidity::util;
 using namespace solidity::langutil;
 
-ExpressionSplitter::ExpressionSplitter(Dialect const& _dialect, NameDispenser& _nameDispenser):
-	m_dialect(_dialect),
+ExpressionSplitter::ExpressionSplitter(NameDispenser& _nameDispenser):
 	m_nameDispenser(_nameDispenser)
 {}
 
@@ -45,7 +43,7 @@ ExpressionSplitter::~ExpressionSplitter() = default;
 
 void ExpressionSplitter::run(OptimiserStepContext& _context, Block& _ast)
 {
-	ExpressionSplitter{_context.dialect, _context.dispenser}(_ast);
+	ExpressionSplitter{_context.dispenser}(_ast);
 }
 
 void ExpressionSplitter::operator()(FunctionCall& _funCall)

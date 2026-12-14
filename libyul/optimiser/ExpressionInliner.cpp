@@ -64,7 +64,7 @@ void ExpressionInliner::visit(Expression& _expression)
 			Expression const& arg = funCall.arguments[i];
 			YulName paraName = fun.parameters[i].name;
 
-			if (!SideEffectsCollector(m_dialect, arg).movable())
+			if (!SideEffectsCollector(arg).movable())
 				return;
 
 			size_t refs = ReferencesCounter::countReferences(fun.body)[paraName];

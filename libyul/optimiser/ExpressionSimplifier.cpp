@@ -52,7 +52,7 @@ void ExpressionSimplifier::visit(Expression& _expression)
 				return nullptr;
 
 			// check that all variables in the value expression are in current scope
-			MovableChecker const checker(m_dialect, *value->value);
+			MovableChecker const checker(*value->value);
 			for (YulName const& referencedVar: checker.referencedVariables())
 				if (!inScope(referencedVar))
 					return nullptr;  // don't substitute if any referenced var is out of scope

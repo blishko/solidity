@@ -33,7 +33,6 @@
 
 namespace solidity::yul
 {
-class Dialect;
 
 /**
  * Optimiser component that removes assignments to variables that are not used
@@ -120,10 +119,8 @@ public:
 	static void run(OptimiserStepContext&, Block& _ast);
 
 	explicit UnusedAssignEliminator(
-		Dialect const& _dialect,
 		std::map<YulName, ControlFlowSideEffects> _controlFlowSideEffects
 	):
-		UnusedStoreBase(_dialect),
 		m_controlFlowSideEffects(_controlFlowSideEffects)
 	{}
 

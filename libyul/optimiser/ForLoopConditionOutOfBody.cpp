@@ -50,7 +50,7 @@ void ForLoopConditionOutOfBody::operator()(ForLoop& _forLoop)
 		!std::holds_alternative<Break>(firstStatement.body.statements.front())
 	)
 		return;
-	if (!SideEffectsCollector(m_dialect, *firstStatement.condition).movable())
+	if (!SideEffectsCollector(*firstStatement.condition).movable())
 		return;
 
 	std::optional<BuiltinHandle> iszero = m_dialect.booleanNegationFunctionHandle();

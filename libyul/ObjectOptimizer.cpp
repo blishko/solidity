@@ -129,7 +129,6 @@ std::optional<h256> ObjectOptimizer::calculateCacheKey(
 )
 {
 	AsmPrinter asmPrinter(
-		EVMDialect::strictAssemblyForEVMObjects(_settings.evmVersion),
 		_debugData.sourceNames,
 		DebugInfoSelection::All()
 	);

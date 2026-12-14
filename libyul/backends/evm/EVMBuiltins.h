@@ -21,7 +21,6 @@
 #include <libyul/backends/evm/AbstractAssembly.h>
 
 #include <libyul/Dialect.h>
-#include <libyul/Scope.h>
 
 #include <array>
 #include <bitset>
@@ -43,8 +42,6 @@ struct BuiltinContext
 	Object const* currentObject = nullptr;
 	/// Mapping from named objects to abstract assembly sub IDs.
 	std::map<std::string, AbstractAssembly::SubID> subIDs;
-
-	std::map<Scope::Function const*, AbstractAssembly::FunctionID> functionIDs;
 };
 
 struct BuiltinFunctionForEVM: public BuiltinFunction

@@ -30,7 +30,7 @@ void ConditionalSimplifier::run(OptimiserStepContext& _context, Block& _ast)
 {
 	ConditionalSimplifier{
 		_context.dialect,
-		ControlFlowSideEffectsCollector{_context.dialect, _ast}.functionSideEffectsNamed()
+		ControlFlowSideEffectsCollector{_ast}.functionSideEffectsNamed()
 	}(_ast);
 }
 
@@ -72,7 +72,7 @@ void ConditionalSimplifier::operator()(Block& _block)
 				if (
 					std::holds_alternative<Identifier>(*_if.condition) &&
 					!_if.body.statements.empty() &&
-					TerminationFinder(m_dialect, &m_functionSideEffects).controlFlowKind(_if.body.statements.back()) !=
+					TerminationFinder(&m_functionSideEffects).controlFlowKind(_if.body.statements.back()) !=
 						TerminationFinder::ControlFlow::FlowOut
 				)
 				{

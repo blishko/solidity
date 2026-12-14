@@ -19,7 +19,7 @@
 
 #include <libyul/optimiser/ASTWalker.h>
 #include <libyul/optimiser/OptimiserStep.h>
-#include <libyul/Dialect.h>
+#include <libyul/ControlFlowSideEffects.h>
 #include <libsolutil/Common.h>
 
 namespace solidity::yul
@@ -41,12 +41,10 @@ public:
 
 private:
 	explicit ConditionalUnsimplifier(
-		Dialect const& _dialect,
 		std::map<YulName, ControlFlowSideEffects> const& _sideEffects
 	):
-		m_dialect(_dialect), m_functionSideEffects(_sideEffects)
+		m_functionSideEffects(_sideEffects)
 	{}
-	Dialect const& m_dialect;
 	std::map<YulName, ControlFlowSideEffects> const& m_functionSideEffects;
 };
 
