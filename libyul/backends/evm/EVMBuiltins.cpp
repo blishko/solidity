@@ -34,6 +34,12 @@ using namespace solidity::yul;
 namespace
 {
 
+std::tuple<size_t, size_t> constexpr verbatimIndexToArgsAndRets(size_t _index)
+{
+	size_t const numRets = _index / EVMBuiltins::verbatimMaxInputSlots;
+	return std::make_tuple(_index - numRets * EVMBuiltins::verbatimMaxInputSlots, numRets);
+}
+
 BuiltinFunctionForEVM createFunction(
 	std::string const& _name,
 	size_t _params,
@@ -276,6 +282,44 @@ EVMBuiltins::EVMBuiltins()
 			"Builtin functions besides verbatim should not start with the verbatim_ prefix."
 		);
 	}
+}
+
+std::vector<std::tuple<EVMBuiltins::Scopes, BuiltinFunctionForEVM>> const& EVMBuiltins::functions()
+{
+	return instance().m_scopesAndFunctions;
+}
+
+BuiltinHandle EVMBuiltins::verbatimHandle(size_t _arguments, size_t _returnVariables)
+{
+	yulAssert(_arguments <= verbatimMaxInputSlots);
+	yulAssert(_returnVariables <= verbatimMaxOutputSlots);
+
+	size_t const verbatimIndex = _arguments + _returnVariables * verbatimMaxInputSlots;
+	yulAssert(verbatimIndex < verbatimIDOffset);
+	return {verbatimIndex};
+}
+
+BuiltinFunctionForEVM const& EVMBuiltins::builtin(BuiltinHandle const& _handle)
+{
+	EVMBuiltins const& builtins = instance();
+	if (_handle.id < verbatimIDOffset)
+	{
+		auto& verbatimFunction = builtins.m_verbatimFunctions[_handle.id];
+		if (!verbatimFunction)
+			verbatimFunction = std::make_unique<BuiltinFunctionForEVM>(
+				std::apply(createVerbatimFunction, verbatimIndexToArgsAndRets(_handle.id))
+			);
+		return *verbatimFunction;
+	}
+
+	yulAssert(_handle.id - verbatimIDOffset < builtins.m_scopesAndFunctions.size());
+	return std::get<BuiltinFunctionForEVM>(builtins.m_scopesAndFunctions[_handle.id - verbatimIDOffset]);
+}
+
+EVMBuiltins const& EVMBuiltins::instance()
+{
+	static EVMBuiltins const builtins;
+	return builtins;
 }
 
 BuiltinFunctionForEVM EVMBuiltins::createVerbatimFunction(size_t const _arguments, size_t const _returnVariables)

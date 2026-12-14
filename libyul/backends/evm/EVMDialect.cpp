@@ -48,17 +48,6 @@ using namespace solidity::util;
 namespace
 {
 
-size_t constexpr toContinuousVerbatimIndex(size_t _arguments, size_t _returnVariables)
-{
-	return _arguments + _returnVariables * EVMDialect::verbatimMaxInputSlots;
-}
-
-std::tuple<size_t, size_t> constexpr verbatimIndexToArgsAndRets(size_t _index)
-{
-	size_t const numRets = _index / EVMDialect::verbatimMaxInputSlots;
-	return std::make_tuple(_index - numRets * EVMDialect::verbatimMaxInputSlots, numRets);
-}
-
 bool isLowLevelStackManipulationInstruction(evmasm::Instruction const& _instruction)
 {
 	return
@@ -223,13 +212,12 @@ std::regex const& verbatimPattern()
 EVMDialect::EVMDialect(langutil::EVMVersion _evmVersion, bool _objectAccess):
 	m_objectAccess(_objectAccess),
 	m_evmVersion(_evmVersion),
-	m_functions(createDialectBuiltins(allBuiltins().functions(), _evmVersion, _objectAccess)),
 	m_reserved(createReservedIdentifiers(_evmVersion))
 {
-	for (auto const& [index, maybeBuiltin]: m_functions | ranges::views::enumerate)
+	auto const builtins = createDialectBuiltins(EVMBuiltins::functions(), _evmVersion, _objectAccess);
+	for (auto const& [index, maybeBuiltin]: builtins | ranges::views::enumerate)
 		if (maybeBuiltin)
-			// ids are offset by the maximum number of verbatim functions
-			m_builtinFunctionsByName[maybeBuiltin->name] = BuiltinHandle{index + verbatimIDOffset};
+			m_builtinFunctionsByName[maybeBuiltin->name] = EVMBuiltins::handle(index);
 
 	m_discardFunction = EVMDialect::findBuiltin("pop");
 	m_equalityFunction = EVMDialect::findBuiltin("eq");
@@ -255,7 +243,7 @@ std::optional<BuiltinHandle> EVMDialect::findBuiltin(std::string_view _name) con
 		std::smatch match;
 		std::string name(_name.substr("verbatim_"s.size()));
 		if (regex_match(name, match, verbatimPattern()))
-			return verbatimFunction(stoul(match[1]), stoul(match[2]));
+			return EVMBuiltins::verbatimHandle(stoul(match[1]), stoul(match[2]));
 	}
 
 	if (
@@ -265,22 +253,6 @@ std::optional<BuiltinHandle> EVMDialect::findBuiltin(std::string_view _name) con
 		return it->second;
 
 	return std::nullopt;
-}
-
-BuiltinFunctionForEVM const& EVMDialect::builtin(BuiltinHandle const& _handle) const
-{
-	if (isVerbatimHandle(_handle))
-	{
-		yulAssert(_handle.id < verbatimIDOffset);
-		auto const& verbatimFunctionPtr = m_verbatimFunctions[_handle.id];
-		yulAssert(verbatimFunctionPtr);
-		return *verbatimFunctionPtr;
-	}
-
-	yulAssert(_handle.id - verbatimIDOffset < m_functions.size());
-	auto const* maybeBuiltin = m_functions[_handle.id - verbatimIDOffset];
-	yulAssert(maybeBuiltin);
-	return *maybeBuiltin;
 }
 
 bool EVMDialect::reservedIdentifier(std::string_view _name) const
@@ -312,32 +284,4 @@ EVMDialect const& EVMDialect::strictAssemblyForEVMObjects(langutil::EVMVersion _
 std::set<std::string_view> EVMDialect::builtinFunctionNames() const
 {
 	return ranges::views::keys(m_builtinFunctionsByName) | ranges::to<std::set>;
-}
-
-BuiltinFunctionForEVM EVMDialect::createVerbatimFunctionFromHandle(BuiltinHandle const& _handle)
-{
-	return std::apply(EVMBuiltins::createVerbatimFunction, verbatimIndexToArgsAndRets(_handle.id));
-}
-
-BuiltinHandle EVMDialect::verbatimFunction(size_t _arguments, size_t _returnVariables) const
-{
-	yulAssert(_arguments <= verbatimMaxInputSlots);
-	yulAssert(_returnVariables <= verbatimMaxOutputSlots);
-
-	auto const verbatimIndex = toContinuousVerbatimIndex(_arguments, _returnVariables);
-	yulAssert(verbatimIndex < verbatimIDOffset);
-
-	if (
-		auto& verbatimFunctionPtr = m_verbatimFunctions[verbatimIndex];
-		!verbatimFunctionPtr
-	)
-		verbatimFunctionPtr = std::make_unique<BuiltinFunctionForEVM>(EVMBuiltins::createVerbatimFunction(_arguments, _returnVariables));
-
-	return {verbatimIndex};
-}
-
-EVMBuiltins const& EVMDialect::allBuiltins()
-{
-	static EVMBuiltins const builtins;
-	return builtins;
 }

@@ -23,9 +23,11 @@
 #include <libyul/Dialect.h>
 #include <libyul/Scope.h>
 
+#include <array>
 #include <bitset>
 #include <cstddef>
 #include <map>
+#include <memory>
 #include <optional>
 #include <tuple>
 #include <vector>
@@ -61,6 +63,7 @@ struct BuiltinFunctionForEVM: public BuiltinFunction
 /// Using this class as single source of truth for builtin functions makes sure that these are consistent over
 /// EVM dialects. If the order were to depend on the EVM dialect - which can easily happen using conditionals -,
 /// different dialects' builtin handles become inherently incompatible.
+/// Since a handle refers to the same builtin in every EVM dialect, it can be resolved without a dialect.
 class EVMBuiltins
 {
 	static std::size_t constexpr instructionBit = 0;
@@ -93,13 +96,18 @@ public:
 		std::bitset<3> value;
 	};
 
-	EVMBuiltins();
+	static size_t constexpr verbatimMaxInputSlots = 100;
+	static size_t constexpr verbatimMaxOutputSlots = 100;
 
-	std::vector<std::tuple<Scopes, BuiltinFunctionForEVM>> const& functions() const { return m_scopesAndFunctions; }
+	/// @returns all builtins except for the verbatim ones, together with their scopes.
+	static std::vector<std::tuple<Scopes, BuiltinFunctionForEVM>> const& functions();
+	/// @returns the handle of the builtin at @a _index of functions().
+	static BuiltinHandle handle(size_t _index) { return {verbatimIDOffset + _index}; }
+	/// @returns the handle of the verbatim builtin with the given numbers of arguments and return variables.
+	static BuiltinHandle verbatimHandle(size_t _arguments, size_t _returnVariables);
+	/// @returns the builtin @a _handle refers to.
+	static BuiltinFunctionForEVM const& builtin(BuiltinHandle const& _handle);
 
-	/// Creates a verbatim builtin function. These are not part of the usual builtin functions collection and
-	/// must be cached in the dialect creating them.
-	static BuiltinFunctionForEVM createVerbatimFunction(size_t _arguments, size_t _returnVariables);
 	static SideEffects sideEffectsOfInstruction(evmasm::Instruction _instruction);
 
 private:
@@ -107,7 +115,16 @@ private:
 	static Scopes constexpr replaced{1 << replacedInstructionBit};
 	static Scopes constexpr objectAccess{1 << objectAccessBit};
 
+	/// The handles of the verbatim builtins are below this offset, the handles of all other builtins above it.
+	static size_t constexpr verbatimIDOffset = verbatimMaxInputSlots * verbatimMaxOutputSlots;
+
+	EVMBuiltins();
+	static EVMBuiltins const& instance();
+	static BuiltinFunctionForEVM createVerbatimFunction(size_t _arguments, size_t _returnVariables);
+
 	std::vector<std::tuple<Scopes, BuiltinFunctionForEVM>> m_scopesAndFunctions;
+	/// Verbatim builtins, created on first use.
+	std::array<std::unique_ptr<BuiltinFunctionForEVM>, verbatimIDOffset> mutable m_verbatimFunctions{};
 };
 
 }

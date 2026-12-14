@@ -31,10 +31,8 @@
 
 #include <libsolutil/UnorderedContainers.h>
 
-#include <array>
 #include <optional>
 #include <set>
-#include <vector>
 
 namespace solidity::yul
 {
@@ -71,7 +69,7 @@ public:
 
 	std::optional<BuiltinHandle> findBuiltin(std::string_view _name) const override;
 
-	BuiltinFunctionForEVM const& builtin(BuiltinHandle const& _handle) const override;
+	BuiltinFunctionForEVM const& builtin(BuiltinHandle const& _handle) const override { return EVMBuiltins::builtin(_handle); }
 
 	bool reservedIdentifier(std::string_view _name) const override;
 
@@ -95,25 +93,12 @@ public:
 
 	bool providesObjectAccess() const { return m_objectAccess; }
 
-	static size_t constexpr verbatimMaxInputSlots = 100;
-	static size_t constexpr verbatimMaxOutputSlots = 100;
-
 	std::set<std::string_view> builtinFunctionNames() const;
 
 private:
-	static bool constexpr isVerbatimHandle(BuiltinHandle const& _handle) { return _handle.id < verbatimIDOffset; }
-	static BuiltinFunctionForEVM createVerbatimFunctionFromHandle(BuiltinHandle const& _handle);
-	BuiltinHandle verbatimFunction(size_t _arguments, size_t _returnVariables) const;
-
-	static size_t constexpr verbatimIDOffset = verbatimMaxInputSlots * verbatimMaxOutputSlots;
-
-	static EVMBuiltins const& allBuiltins();
-
 	bool const m_objectAccess;
 	langutil::EVMVersion const m_evmVersion;
 	util::unordered_flat_map<std::string_view, BuiltinHandle> m_builtinFunctionsByName;
-	std::vector<BuiltinFunctionForEVM const*> const m_functions;
-	std::array<std::unique_ptr<BuiltinFunctionForEVM>, verbatimIDOffset> mutable m_verbatimFunctions{};
 	std::set<std::string, std::less<>> m_reserved;
 
 	std::optional<BuiltinHandle> m_discardFunction;
