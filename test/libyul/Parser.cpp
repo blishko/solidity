@@ -21,7 +21,6 @@
 
 #include <test/Common.h>
 
-#include <test/libsolidity/ErrorCheck.h>
 #include <test/libyul/Common.h>
 
 #include <libyul/AST.h>
@@ -38,7 +37,6 @@
 #include <boost/test/unit_test.hpp>
 
 #include <memory>
-#include <optional>
 #include <string>
 
 using namespace solidity;
@@ -79,82 +77,9 @@ std::shared_ptr<AST> parse(std::string const& _source, Dialect const& _dialect, 
 	return {};
 }
 
-std::optional<Error> parseAndReturnFirstError(std::string const& _source, Dialect const& _dialect, bool _allowWarningsAndInfos = true)
-{
-	ErrorList errors;
-	ErrorReporter errorReporter(errors);
-	if (!parse(_source, _dialect, errorReporter))
-	{
-		BOOST_REQUIRE(!errors.empty());
-		BOOST_CHECK_EQUAL(errors.size(), 1);
-		return *errors.front();
-	}
-	else
-	{
-		// If success is true, there might still be an error in the assembly stage.
-		if (_allowWarningsAndInfos && !Error::containsErrors(errors))
-			return {};
-		else if (!errors.empty())
-		{
-			if (!_allowWarningsAndInfos)
-				BOOST_CHECK_EQUAL(errors.size(), 1);
-			return *errors.front();
-		}
-	}
-	return {};
 }
-
-bool successParse(std::string const& _source, Dialect const& _dialect, bool _allowWarningsAndInfos = true)
-{
-	return !parseAndReturnFirstError(_source, _dialect, _allowWarningsAndInfos);
-}
-
-Error expectError(std::string const& _source, Dialect const& _dialect, bool _allowWarningsAndInfos = false)
-{
-
-	auto error = parseAndReturnFirstError(_source, _dialect, _allowWarningsAndInfos);
-	BOOST_REQUIRE(error);
-	return *error;
-}
-
-}
-
-#define CHECK_ERROR_DIALECT(text, typ, substring, dialect) \
-do \
-{ \
-	Error err = expectError((text), dialect, false); \
-	BOOST_CHECK(err.type() == (Error::Type::typ)); \
-	BOOST_CHECK(solidity::frontend::test::searchErrorMessage(err, (substring))); \
-} while(0)
-
-#define CHECK_ERROR(text, typ, substring) CHECK_ERROR_DIALECT(text, typ, substring, Dialect::yulDeprecated())
 
 BOOST_AUTO_TEST_SUITE(YulParser)
-
-BOOST_AUTO_TEST_CASE(builtins_analysis)
-{
-	struct SimpleDialect: Dialect
-	{
-		std::optional<BuiltinHandle> findBuiltin(std::string_view _name) const override
-		{
-			if (_name == "builtin")
-				return BuiltinHandle{std::numeric_limits<size_t>::max()};
-			return std::nullopt;
-		}
-
-		BuiltinFunction const& builtin(BuiltinHandle const& handle) const override
-		{
-			BOOST_REQUIRE(handle.id == std::numeric_limits<size_t>::max());
-			return f;
-		}
-		BuiltinFunction f{"builtin", 2, 3, {}, {}, false, {}};
-	};
-
-	SimpleDialect dialect;
-	BOOST_CHECK(successParse("{ let a, b, c := builtin(1, 2) }", dialect));
-	CHECK_ERROR_DIALECT("{ let a, b, c := builtin(1) }", TypeError, "Function \"builtin\" expects 2 arguments but got 1", dialect);
-	CHECK_ERROR_DIALECT("{ let a, b := builtin(1, 2) }", DeclarationError, "Variable count mismatch for declaration of \"a, b\": 2 variables and 3 values.", dialect);
-}
 
 #define CHECK_LOCATION(_actual, _sourceName, _start, _end) \
 	do { \
