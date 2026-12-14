@@ -21,10 +21,9 @@
 
 #include <libyul/Utilities.h>
 
-#include <libyul/backends/evm/EVMDialect.h>
+#include <libyul/backends/evm/EVMBuiltins.h>
 
 #include <libyul/AST.h>
-#include <libyul/Dialect.h>
 #include <libyul/Exceptions.h>
 
 #include <libsolutil/CommonData.h>
@@ -242,38 +241,29 @@ bool SwitchCaseCompareByLiteralValue::operator()(Case const* _lhs, Case const* _
 	return Less<Literal*>{}(_lhs->value.get(), _rhs->value.get());
 }
 
-std::string_view yul::resolveFunctionName(FunctionName const& _functionName, Dialect const& _dialect)
+std::string_view yul::resolveFunctionName(FunctionName const& _functionName)
 {
 	GenericVisitor visitor{
 		[&](Identifier const& _identifier) -> std::string const& { return _identifier.name.str(); },
-		[&](BuiltinName const& _builtin) -> std::string const& { return _dialect.builtin(_builtin.handle).name; }
+		[&](BuiltinName const& _builtin) -> std::string const& { return EVMBuiltins::builtin(_builtin.handle).name; }
 	};
 	return std::visit(visitor, _functionName);
 }
 
-std::string_view yul::resolveFunctionName(FunctionHandle const& _functionHandle, Dialect const& _dialect)
+std::string_view yul::resolveFunctionName(FunctionHandle const& _functionHandle)
 {
 	GenericVisitor visitor{
 		[&](YulName const& _name) -> std::string const& { return _name.str(); },
-		[&](BuiltinHandle const& _handle) -> std::string const& { return _dialect.builtin(_handle).name; }
+		[&](BuiltinHandle const& _handle) -> std::string const& { return EVMBuiltins::builtin(_handle).name; }
 	};
 	return std::visit(visitor, _functionHandle);
 }
 
-BuiltinFunction const* yul::resolveBuiltinFunction(FunctionName const& _functionName, Dialect const& _dialect)
-{
-	GenericVisitor visitor{
-		[&](Identifier const&) -> BuiltinFunction const* { return nullptr; },
-		[&](BuiltinName const& _builtin) -> BuiltinFunction const* { return &_dialect.builtin(_builtin.handle); }
-	};
-	return std::visit(visitor, _functionName);
-}
-
-BuiltinFunctionForEVM const* yul::resolveBuiltinFunctionForEVM(FunctionName const& _functionName, EVMDialect const& _dialect)
+BuiltinFunctionForEVM const* yul::resolveBuiltinFunction(FunctionName const& _functionName)
 {
 	GenericVisitor visitor{
 		[&](Identifier const&) -> BuiltinFunctionForEVM const* { return nullptr; },
-		[&](BuiltinName const& _builtin) -> BuiltinFunctionForEVM const* { return &_dialect.builtin(_builtin.handle); }
+		[&](BuiltinName const& _builtin) -> BuiltinFunctionForEVM const* { return &EVMBuiltins::builtin(_builtin.handle); }
 	};
 	return std::visit(visitor, _functionName);
 }

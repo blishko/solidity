@@ -119,7 +119,7 @@ protected:
 				break;
 			}
 			case InstOpcode::BuiltinCall:
-				label = m_cfg.evmDialect.builtin(m_cfg.builtinPayload(instId).builtin).name;
+				label = EVMBuiltins::builtin(m_cfg.builtinPayload(instId).builtin).name;
 				break;
 			case InstOpcode::MemoryGuard:
 				if (m_controlFlow && m_controlFlow->memoryGuard)

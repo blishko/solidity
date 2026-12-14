@@ -28,6 +28,7 @@
 #include <libyul/Utilities.h>
 #include <libyul/AST.h>
 #include <libyul/AsmPrinter.h>
+#include <libyul/backends/evm/EVMBuiltins.h>
 
 #include <libsolutil/CommonData.h>
 
@@ -80,7 +81,7 @@ void UnusedAssignEliminator::operator()(FunctionCall const& _functionCall)
 	UnusedStoreBase::operator()(_functionCall);
 
 	ControlFlowSideEffects sideEffects;
-	if (BuiltinFunction const* builtin = resolveBuiltinFunction(_functionCall.functionName, m_dialect))
+	if (BuiltinFunction const* builtin = resolveBuiltinFunction(_functionCall.functionName))
 		sideEffects = builtin->controlFlowSideEffects;
 	else
 	{

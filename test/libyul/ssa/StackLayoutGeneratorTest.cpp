@@ -18,6 +18,7 @@
 
 #include <test/libyul/ssa/StackLayoutGeneratorTest.h>
 
+#include <libyul/backends/evm/EVMBuiltins.h>
 #include <libyul/backends/evm/ssa/io/DotExporterBase.h>
 #include <libyul/backends/evm/ssa/ControlFlowGraphs.h>
 #include <libyul/backends/evm/ssa/SSACFGBuilder.h>
@@ -123,7 +124,7 @@ protected:
 			if (inst.opcode == InstOpcode::Call)
 				_out << escapeLabel(m_controlFlow.functionGraph(m_cfg.callPayload(instId).graphID)->name);
 			else
-				_out << escapeLabel(m_cfg.evmDialect.builtin(m_cfg.builtinPayload(instId).builtin).name);
+				_out << escapeLabel(yul::EVMBuiltins::builtin(m_cfg.builtinPayload(instId).builtin).name);
 			_out << "\\l\\\n";
 
 			applyOperation(m_cfg, instId, operationStack);

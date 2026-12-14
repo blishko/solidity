@@ -380,7 +380,7 @@ void ControlFlowGraphBuilder::operator()(Switch const& _switch)
 			BuiltinName{{}, *equalityBuiltinHandle},
 			{*_case.value, Identifier{{}, ghostVariableName}}
 		});
-		BuiltinFunction const& equalityBuiltin = m_dialect.builtin(*equalityBuiltinHandle);
+		BuiltinFunction const& equalityBuiltin = EVMBuiltins::builtin(*equalityBuiltinHandle);
 		CFG::Operation& operation = m_currentBlock->operations.emplace_back(CFG::Operation{
 			Stack{ghostVarSlot, LiteralSlot{_case.value->value.value(), debugDataOf(*_case.value)}},
 			Stack{TemporarySlot{ghostCall, 0}},
@@ -537,7 +537,7 @@ Stack const& ControlFlowGraphBuilder::visitFunctionCall(FunctionCall const& _cal
 
 	Stack const* output = nullptr;
 	bool canContinue = true;
-	if (BuiltinFunction const* builtin = resolveBuiltinFunction(_call.functionName, m_dialect))
+	if (BuiltinFunction const* builtin = resolveBuiltinFunction(_call.functionName))
 	{
 		Stack inputs;
 		for (auto&& [idx, arg]: _call.arguments | ranges::views::enumerate | ranges::views::reverse)

@@ -306,7 +306,7 @@ void CodeTransform::operator()(InstId _instId, ShuffleTrace const& _operationShu
 	case InstOpcode::BuiltinCall:
 	{
 		SSACFG::BuiltinCall const& builtinCall = m_cfg.builtinPayload(_instId);
-		auto const& builtin = m_cfg.evmDialect.builtin(builtinCall.builtin);
+		auto const& builtin = EVMBuiltins::builtin(builtinCall.builtin);
 		// build up the call with transient args to handle literal arguments as needed
 		std::vector<Expression> transientArgs;
 		transientArgs.reserve(builtin.literalArguments.size());
@@ -447,7 +447,7 @@ void CodeTransform::operator()(SSACFG::BlockId const& _blockId, SSACFG::BasicBlo
 	auto const lastOpcode = m_cfg.inst(lastOpInstId).opcode;
 	if (lastOpcode == InstOpcode::BuiltinCall)
 		yulAssert(
-			m_cfg.evmDialect.builtin(m_cfg.builtinPayload(lastOpInstId).builtin).controlFlowSideEffects.terminatesOrReverts(),
+			EVMBuiltins::builtin(m_cfg.builtinPayload(lastOpInstId).builtin).controlFlowSideEffects.terminatesOrReverts(),
 			"Last operation of Terminated block must terminate or revert."
 		);
 	else if (lastOpcode == InstOpcode::Call)

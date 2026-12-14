@@ -30,9 +30,6 @@
 namespace solidity::yul
 {
 
-class Dialect;
-class EVMDialect;
-struct BuiltinFunction;
 struct BuiltinFunctionForEVM;
 
 std::string reindent(std::string const& _code);
@@ -88,11 +85,10 @@ struct SwitchCaseCompareByLiteralValue
 	bool operator()(Case const* _lhsCase, Case const* _rhsCase) const;
 };
 
-std::string_view resolveFunctionName(FunctionName const& _functionName, Dialect const& _dialect);
-std::string_view resolveFunctionName(FunctionHandle const& _functionHandle, Dialect const& _dialect);
+std::string_view resolveFunctionName(FunctionName const& _functionName);
+std::string_view resolveFunctionName(FunctionHandle const& _functionHandle);
 
-BuiltinFunction const* resolveBuiltinFunction(FunctionName const& _functionName, Dialect const& _dialect);
-BuiltinFunctionForEVM const* resolveBuiltinFunctionForEVM(FunctionName const& _functionName, EVMDialect const& _dialect);
+BuiltinFunctionForEVM const* resolveBuiltinFunction(FunctionName const& _functionName);
 FunctionHandle functionNameToHandle(FunctionName const& _functionName);
 
 }

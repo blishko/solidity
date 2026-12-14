@@ -76,7 +76,7 @@ std::pair<bigint, bigint> GasMeterVisitor::instructionCosts(
 void GasMeterVisitor::operator()(FunctionCall const& _funCall)
 {
 	ASTWalker::operator()(_funCall);
-	if (BuiltinFunctionForEVM const* builtin = resolveBuiltinFunctionForEVM(_funCall.functionName, m_dialect))
+	if (BuiltinFunctionForEVM const* builtin = resolveBuiltinFunction(_funCall.functionName))
 		if (builtin->instruction)
 		{
 			instructionCostsInternal(*builtin->instruction);

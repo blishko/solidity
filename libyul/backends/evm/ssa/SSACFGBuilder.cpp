@@ -198,7 +198,7 @@ void SSACFGBuilder::operator()(Switch const& _switch)
 	std::optional<BuiltinHandle> equalityBuiltinHandle = m_dialect.equalityFunctionHandle();
 	yulAssert(equalityBuiltinHandle);
 
-	auto const& equalityBuiltin = m_dialect.builtin(*equalityBuiltinHandle);
+	auto const& equalityBuiltin = EVMBuiltins::builtin(*equalityBuiltinHandle);
 	auto makeValueCompare = [&](Case const& _case) {
 		return m_graph.makeBuiltinCallWithProjections(
 			m_currentBlock,
@@ -410,11 +410,11 @@ InstId SSACFGBuilder::visitFunctionCall(FunctionCall const& _call)
 					);
 				else
 					m_controlFlow.memoryGuard = value;
-				canContinue = m_dialect.builtin(m_memoryGuardHandle).controlFlowSideEffects.canContinue;
+				canContinue = EVMBuiltins::builtin(m_memoryGuardHandle).controlFlowSideEffects.canContinue;
 				return m_graph.makeMemoryGuard(m_currentBlock, debugDataOf(_call));
 			}
 
-			auto const& builtin = m_dialect.builtin(_builtinName.handle);
+			auto const& builtin = EVMBuiltins::builtin(_builtinName.handle);
 			yulAssert(_call.arguments.size() == builtin.numParameters);
 			std::vector<Literal> literalArguments;
 			for (auto&& [kind, arg]: ranges::views::zip(builtin.literalArguments, _call.arguments))

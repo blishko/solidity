@@ -48,7 +48,6 @@ using namespace solidity::yul;
 void UnusedStoreEliminator::run(OptimiserStepContext& _context, Block& _ast)
 {
 	std::map<FunctionHandle, SideEffects> functionSideEffects = SideEffectsPropagator::sideEffects(
-		_context.dialect,
 		CallGraphGenerator::callGraph(_ast)
 	);
 
@@ -115,7 +114,7 @@ void UnusedStoreEliminator::operator()(FunctionCall const& _functionCall)
 		applyOperation(op);
 
 	ControlFlowSideEffects sideEffects;
-	if (auto builtin = resolveBuiltinFunction(_functionCall.functionName, m_dialect))
+	if (auto builtin = resolveBuiltinFunction(_functionCall.functionName))
 		sideEffects = builtin->controlFlowSideEffects;
 	else
 	{
@@ -188,7 +187,7 @@ void UnusedStoreEliminator::visit(Statement const& _statement)
 
 	FunctionCall const* funCall = std::get_if<FunctionCall>(&exprStatement->expression);
 	yulAssert(funCall);
-	std::optional<Instruction> instruction = toEVMInstruction(m_dialect, funCall->functionName);
+	std::optional<Instruction> instruction = toEVMInstruction(funCall->functionName);
 	if (!instruction)
 		return;
 
@@ -248,7 +247,7 @@ std::vector<UnusedStoreEliminator::Operation> UnusedStoreEliminator::operationsF
 	using evmasm::Instruction;
 
 	SideEffects sideEffects;
-	if (BuiltinFunction const* f = resolveBuiltinFunction(_functionCall.functionName, m_dialect))
+	if (BuiltinFunction const* f = resolveBuiltinFunction(_functionCall.functionName))
 		sideEffects = f->sideEffects;
 	else
 	{
@@ -256,7 +255,7 @@ std::vector<UnusedStoreEliminator::Operation> UnusedStoreEliminator::operationsF
 		sideEffects = m_functionSideEffects.at(std::get<Identifier>(_functionCall.functionName).name);
 	}
 
-	std::optional<Instruction> instruction = toEVMInstruction(m_dialect, _functionCall.functionName);
+	std::optional<Instruction> instruction = toEVMInstruction(_functionCall.functionName);
 	if (!instruction)
 	{
 		std::vector<Operation> result;

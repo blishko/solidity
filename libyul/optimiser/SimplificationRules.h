@@ -74,7 +74,7 @@ public:
 	bool isInitialized() const;
 
 	static std::optional<std::pair<evmasm::Instruction, std::vector<Expression> const*>>
-	instructionAndArguments(Dialect const& _dialect, Expression const& _expr);
+	instructionAndArguments(Expression const& _expr);
 
 private:
 	void addRules(std::vector<Rule> const& _rules);

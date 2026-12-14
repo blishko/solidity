@@ -74,7 +74,7 @@ struct MiniEVMInterpreter
 
 	u256 operator()(FunctionCall const& _funCall)
 	{
-		BuiltinFunctionForEVM const* builtin = resolveBuiltinFunctionForEVM(_funCall.functionName, m_dialect);
+		BuiltinFunctionForEVM const* builtin = resolveBuiltinFunction(_funCall.functionName);
 		yulAssert(builtin, "Expected builtin function.");
 		yulAssert(builtin->instruction, "Expected EVM instruction.");
 		return eval(*builtin->instruction, _funCall.arguments);
@@ -194,7 +194,7 @@ Representation RepresentationFinder::represent(
 		BuiltinName{m_debugData, _instruction},
 		{ASTCopier{}.translate(*_argument.expression)}
 	});
-	repr.cost = _argument.cost + m_meter.instructionCosts(*m_dialect.builtin(_instruction).instruction);
+	repr.cost = _argument.cost + m_meter.instructionCosts(*EVMBuiltins::builtin(_instruction).instruction);
 	return repr;
 }
 
@@ -210,7 +210,7 @@ Representation RepresentationFinder::represent(
 		BuiltinName{m_debugData, _instruction},
 		{ASTCopier{}.translate(*_arg1.expression), ASTCopier{}.translate(*_arg2.expression)}
 	});
-	repr.cost = m_meter.instructionCosts(*m_dialect.builtin(_instruction).instruction) + _arg1.cost + _arg2.cost;
+	repr.cost = m_meter.instructionCosts(*EVMBuiltins::builtin(_instruction).instruction) + _arg1.cost + _arg2.cost;
 	return repr;
 }
 

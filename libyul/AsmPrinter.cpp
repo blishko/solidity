@@ -26,6 +26,7 @@
 #include <libyul/Dialect.h>
 #include <libyul/Exceptions.h>
 #include <libyul/Utilities.h>
+#include <libyul/backends/evm/EVMBuiltins.h>
 
 #include <libsolutil/CommonData.h>
 #include <libsolutil/StringUtils.h>
@@ -80,7 +81,7 @@ std::string AsmPrinter::operator()(Identifier const& _identifier)
 
 std::string AsmPrinter::operator()(BuiltinName const& _builtin)
 {
-	return formatDebugData(_builtin) + m_dialect.builtin(_builtin.handle).name;
+	return formatDebugData(_builtin) + EVMBuiltins::builtin(_builtin.handle).name;
 }
 
 std::string AsmPrinter::operator()(ExpressionStatement const& _statement)

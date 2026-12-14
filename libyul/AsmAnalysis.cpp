@@ -348,7 +348,7 @@ size_t AsmAnalyzer::operator()(FunctionCall const& _funCall)
 		GenericVisitor {
 			[&](BuiltinName const& _builtinName)
 			{
-				BuiltinFunction const& builtin = m_dialect.builtin(_builtinName.handle);
+				BuiltinFunction const& builtin = EVMBuiltins::builtin(_builtinName.handle);
 				if (builtin.name == "selfdestruct")
 					m_errorReporter.warning(
 						1699_error,
@@ -434,7 +434,7 @@ size_t AsmAnalyzer::operator()(FunctionCall const& _funCall)
 			nativeLocationOf(_funCall.functionName),
 			fmt::format(
 				"Function \"{}\" expects {} arguments but got {}.",
-				resolveFunctionName(_funCall.functionName, m_dialect),
+				resolveFunctionName(_funCall.functionName),
 				*numParameters,
 				_funCall.arguments.size()
 			)
@@ -463,7 +463,7 @@ size_t AsmAnalyzer::operator()(FunctionCall const& _funCall)
 				);
 			else if (*literalArgumentKind == LiteralKind::String)
 			{
-				std::string_view functionName = resolveFunctionName(_funCall.functionName, m_dialect);
+				std::string_view functionName = resolveFunctionName(_funCall.functionName);
 				if (functionName == "datasize" || functionName == "dataoffset")
 				{
 					auto const& argumentAsLiteral = std::get<Literal>(arg);
@@ -690,8 +690,8 @@ bool AsmAnalyzer::validateInstructions(std::string_view _instructionIdentifier, 
 	// NOTE: This function uses the default EVM version instead of the currently selected one.
 	auto const& defaultEVMDialect = EVMDialect::strictAssemblyForEVMObjects(EVMVersion{});
 	auto const builtinHandle = defaultEVMDialect.findBuiltin(_instructionIdentifier);
-	if (builtinHandle && defaultEVMDialect.builtin(*builtinHandle).instruction.has_value())
-		return validateInstructions(*defaultEVMDialect.builtin(*builtinHandle).instruction, _location);
+	if (builtinHandle && EVMBuiltins::builtin(*builtinHandle).instruction.has_value())
+		return validateInstructions(*EVMBuiltins::builtin(*builtinHandle).instruction, _location);
 
 	return false;
 }
@@ -763,7 +763,7 @@ bool AsmAnalyzer::validateInstructions(evmasm::Instruction _instr, SourceLocatio
 bool AsmAnalyzer::validateInstructions(FunctionCall const& _functionCall)
 {
 	return validateInstructions(
-		resolveFunctionName(_functionCall.functionName, m_dialect),
+		resolveFunctionName(_functionCall.functionName),
 		nativeLocationOf(_functionCall.functionName)
 	);
 }

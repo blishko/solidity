@@ -107,7 +107,7 @@ public:
 		m_stream << "\\l\\\n";
 		Stack functionEntryStack = {FunctionReturnLabelSlot{_info.function}};
 		functionEntryStack += _info.parameters | ranges::views::reverse;
-		m_stream << stackToString(functionEntryStack, m_dialect) << "\"];\n";
+		m_stream << stackToString(functionEntryStack) << "\"];\n";
 		m_stream << "FunctionEntry_" << _info.function.name.str() << " -> Block" << getBlockId(*_info.entry) << ";\n";
 		(*this)(*_info.entry, false);
 	}
@@ -138,11 +138,11 @@ private:
 			}, entry->exit);
 
 		auto const& blockInfo = m_stackLayout.blockInfos.at(&_block);
-		m_stream << stackToString(blockInfo.entryLayout, m_dialect) << "\\l\\\n";
+		m_stream << stackToString(blockInfo.entryLayout) << "\\l\\\n";
 		for (auto const& operation: _block.operations)
 		{
 			auto entryLayout = m_stackLayout.operationEntryLayout.at(&operation);
-			m_stream << stackToString(m_stackLayout.operationEntryLayout.at(&operation), m_dialect) << "\\l\\\n";
+			m_stream << stackToString(m_stackLayout.operationEntryLayout.at(&operation)) << "\\l\\\n";
 			std::visit(util::GenericVisitor{
 				[&](CFG::FunctionCall const& _call) {
 					m_stream << _call.function.get().name.str();
@@ -162,9 +162,9 @@ private:
 			for (size_t i = 0; i < operation.input.size(); ++i)
 				entryLayout.pop_back();
 			entryLayout += operation.output;
-			m_stream << stackToString(entryLayout, m_dialect) << "\\l\\\n";
+			m_stream << stackToString(entryLayout) << "\\l\\\n";
 		}
-		m_stream << stackToString(blockInfo.exitLayout, m_dialect) << "\\l\\\n";
+		m_stream << stackToString(blockInfo.exitLayout) << "\\l\\\n";
 		m_stream << "\"];\n";
 		std::visit(util::GenericVisitor{
 			[&](CFG::BasicBlock::MainExit const&)
@@ -185,7 +185,7 @@ private:
 			{
 				m_stream << "Block" << getBlockId(_block) << " -> Block" << getBlockId(_block) << "Exit;\n";
 				m_stream << "Block" << getBlockId(_block) << "Exit [label=\"{ ";
-				m_stream << stackSlotToString(_conditionalJump.condition, m_dialect);
+				m_stream << stackSlotToString(_conditionalJump.condition);
 				m_stream << "| { <0> Zero | <1> NonZero }}\" shape=Mrecord];\n";
 				m_stream << "Block" << getBlockId(_block);
 				m_stream << "Exit:0 -> Block" << getBlockId(*_conditionalJump.zero) << ";\n";

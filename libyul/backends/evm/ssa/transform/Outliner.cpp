@@ -329,7 +329,7 @@ void transform::runOutliner(ControlFlowGraphs& _cfgs)
 								entryBlockId,
 								sourceCfg.builtinPayload(instId),
 								std::move(newInputs),
-								static_cast<InstructionStore::NumReturnsSizeType>(evmDialect.builtin(sourceCfg.builtinPayload(instId).builtin).numReturns),
+								static_cast<InstructionStore::NumReturnsSizeType>(EVMBuiltins::builtin(sourceCfg.builtinPayload(instId).builtin).numReturns),
 								{}
 							);
 						else

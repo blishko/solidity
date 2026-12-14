@@ -884,7 +884,7 @@ private:
 				auto const handle = m_cfg.evmDialect.findBuiltin(_builtin.name);
 				if (!handle)
 					fail(_line.location, "Unknown builtin @{}.", _builtin.name);
-				auto const& builtin = m_cfg.evmDialect.builtin(*handle);
+				auto const& builtin = EVMBuiltins::builtin(*handle);
 				if (_builtin.operands.size() != builtin.numParameters)
 					fail(
 						_line.location,

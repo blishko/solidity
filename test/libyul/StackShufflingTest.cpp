@@ -153,7 +153,6 @@ void StackShufflingTest::processSettings()
 
 TestCase::TestResult StackShufflingTest::run(std::ostream& _stream, std::string const& _linePrefix, bool _formatted)
 {
-	auto const& dialect = CommonOptions::get().evmDialect();
 	if (!parse(m_source))
 	{
 		AnsiColorized(_stream, _formatted, {formatting::BOLD, formatting::RED}) << _linePrefix << "Error parsing source." << std::endl;
@@ -168,15 +167,15 @@ TestCase::TestResult StackShufflingTest::run(std::ostream& _stream, std::string 
 		[&](unsigned _swapDepth) // swap
 		{
 			++operations;
-			output << stackToString(m_sourceStack, dialect) << std::endl;
+			output << stackToString(m_sourceStack) << std::endl;
 			output << "SWAP" << _swapDepth << std::endl;
 		},
 		[&](StackSlot const& _slot) // dupOrPush
 		{
 			++operations;
-			output << stackToString(m_sourceStack, dialect) << std::endl;
+			output << stackToString(m_sourceStack) << std::endl;
 			if (canBeFreelyGenerated(_slot))
-				output << "PUSH " << stackSlotToString(_slot, dialect) << std::endl;
+				output << "PUSH " << stackSlotToString(_slot) << std::endl;
 			else
 			{
 				if (auto depth = util::findOffset(m_sourceStack | ranges::views::reverse, _slot))
@@ -187,13 +186,13 @@ TestCase::TestResult StackShufflingTest::run(std::ostream& _stream, std::string 
 		},
 		[&](){ // pop
 			++operations;
-			output << stackToString(m_sourceStack, dialect) << std::endl;
+			output << stackToString(m_sourceStack) << std::endl;
 			output << "POP" << std::endl;
 		},
 		m_maximumStackDepth
     );
 
-	output << stackToString(m_sourceStack, dialect) << std::endl;
+	output << stackToString(m_sourceStack) << std::endl;
 	output << operations << " operations" << std::endl;
 	m_obtainedResult = output.str();
 

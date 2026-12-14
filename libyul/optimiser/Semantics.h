@@ -130,10 +130,7 @@ private:
 class SideEffectsPropagator
 {
 public:
-	static std::map<FunctionHandle, SideEffects> sideEffects(
-		Dialect const& _dialect,
-		CallGraph const& _directCallGraph
-	);
+	static std::map<FunctionHandle, SideEffects> sideEffects(CallGraph const& _directCallGraph);
 };
 
 /**

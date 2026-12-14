@@ -148,7 +148,7 @@ void UnusedPruner::runUntilStabilisedOnFullAST(
 )
 {
 	std::map<FunctionHandle, SideEffects> functionSideEffects =
-		SideEffectsPropagator::sideEffects(_dialect, CallGraphGenerator::callGraph(_ast));
+		SideEffectsPropagator::sideEffects(CallGraphGenerator::callGraph(_ast));
 	bool allowMSizeOptimization = !MSizeFinder::containsMSize(_dialect, _ast);
 	runUntilStabilised(_dialect, _ast, allowMSizeOptimization, &functionSideEffects, _externallyUsedFunctions);
 }

@@ -95,7 +95,6 @@ TestCase::TestResult CallGraphTest::run(std::ostream& _stream, std::string const
 	{
 		CallGraph const callGraph = CallGraphGenerator::callGraph(root);
 		std::set<FunctionHandle> const recursiveFunctionHandles = callGraph.analyzeCallCycles().recursiveFunctions;
-		Dialect const& dialect = yulStack.dialect();
 
 		auto printNode = [&](YulName const _name) {
 			FunctionHandle const handle{_name};
@@ -111,7 +110,7 @@ TestCase::TestResult CallGraphTest::run(std::ostream& _stream, std::string const
 
 			std::vector<std::string> renderedCallees;
 			for (FunctionHandle const& callee: callGraph.functionCalls.at(handle))
-				renderedCallees.emplace_back(resolveFunctionName(callee, dialect));
+				renderedCallees.emplace_back(resolveFunctionName(callee));
 			if (!renderedCallees.empty())
 				out << " -> " << joinHumanReadable(renderedCallees);
 

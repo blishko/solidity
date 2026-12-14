@@ -93,7 +93,6 @@ TestCase::TestResult FunctionSideEffects::run(std::ostream& _stream, std::string
 	}
 
 	std::map<FunctionHandle, SideEffects> functionSideEffects = SideEffectsPropagator::sideEffects(
-		yulStack.dialect(),
 		CallGraphGenerator::callGraph(yulStack.parserResult()->code()->root())
 	);
 
@@ -102,7 +101,7 @@ TestCase::TestResult FunctionSideEffects::run(std::ostream& _stream, std::string
 	{
 		auto const& functionNameStr = std::visit(GenericVisitor{
 			[](YulName const& _name) { return _name.str(); },
-			[&](BuiltinHandle const& _builtin) { return yulStack.dialect().builtin(_builtin).name; }
+			[&](BuiltinHandle const& _builtin) { return EVMBuiltins::builtin(_builtin).name; }
 		}, fun.first);
 		functionSideEffectsStr[functionNameStr] = toString(fun.second);
 	}

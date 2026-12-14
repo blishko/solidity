@@ -137,7 +137,7 @@ void CodeCost::operator()(FunctionCall const& _funCall)
 {
 	ASTWalker::operator()(_funCall);
 
-	if (auto instruction = toEVMInstruction(m_dialect, _funCall.functionName))
+	if (auto instruction = toEVMInstruction(_funCall.functionName))
 	{
 		addInstructionCost(*instruction);
 		return;

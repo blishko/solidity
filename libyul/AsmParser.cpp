@@ -25,6 +25,7 @@
 #include <libyul/AsmParser.h>
 #include <libyul/Exceptions.h>
 #include <libyul/Utilities.h>
+#include <libyul/backends/evm/EVMBuiltins.h>
 #include <liblangutil/ErrorReporter.h>
 #include <liblangutil/Exceptions.h>
 #include <liblangutil/Scanner.h>
@@ -447,7 +448,7 @@ Statement Parser::parseStatement()
 						6272_error,
 						fmt::format(
 							"Cannot assign to builtin function \"{}\".",
-							m_dialect.builtin(_builtin.handle).name
+							EVMBuiltins::builtin(_builtin.handle).name
 						)
 					);
 				},
@@ -546,7 +547,7 @@ Expression Parser::parseExpression(bool _unlimitedLiteralArgument)
 			fatalParserError(
 				7104_error,
 				nativeLocationOf(_builtin),
-				"Builtin function \"" + m_dialect.builtin(_builtin.handle).name + "\" must be called."
+				"Builtin function \"" + EVMBuiltins::builtin(_builtin.handle).name + "\" must be called."
 			);
 			unreachable();
 		},
@@ -712,7 +713,7 @@ FunctionCall Parser::parseCall(std::variant<Literal, Identifier, BuiltinName>&& 
 		},
 		[&](BuiltinName const& _builtin)
 		{
-			isUnlimitedLiteralArgument = [builtinFunction=m_dialect.builtin(_builtin.handle)](size_t _index) {
+			isUnlimitedLiteralArgument = [builtinFunction=EVMBuiltins::builtin(_builtin.handle)](size_t _index) {
 				if (_index < builtinFunction.literalArguments.size())
 					return builtinFunction.literalArgument(_index).has_value();
 				return false;

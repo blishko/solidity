@@ -66,10 +66,9 @@ public:
 	}
 	void operator()(yul::FunctionCall const& _funCall)
 	{
-		if (yul::EVMDialect const* dialect = dynamic_cast<decltype(dialect)>(&m_dialect))
-			if (yul::BuiltinFunctionForEVM const* builtin = resolveBuiltinFunctionForEVM(_funCall.functionName, *dialect))
-				if (builtin->instruction)
-					checkInstruction(nativeLocationOf(_funCall), *builtin->instruction);
+		if (yul::BuiltinFunctionForEVM const* builtin = resolveBuiltinFunction(_funCall.functionName))
+			if (builtin->instruction)
+				checkInstruction(nativeLocationOf(_funCall), *builtin->instruction);
 
 		for (auto const& arg: _funCall.arguments)
 			std::visit(*this, arg);

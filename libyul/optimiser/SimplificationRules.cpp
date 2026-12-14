@@ -43,7 +43,7 @@ SimplificationRules::Rule const* SimplificationRules::findFirstMatch(
 	std::function<AssignedValue const*(YulName)> const& _ssaValues
 )
 {
-	auto instruction = instructionAndArguments(_dialect, _expr);
+	auto instruction = instructionAndArguments(_expr);
 	if (!instruction)
 		return nullptr;
 
@@ -75,13 +75,12 @@ bool SimplificationRules::isInitialized() const
 }
 
 std::optional<std::pair<evmasm::Instruction, std::vector<Expression> const*>>
-	SimplificationRules::instructionAndArguments(Dialect const& _dialect, Expression const& _expr)
+	SimplificationRules::instructionAndArguments(Expression const& _expr)
 {
 	if (std::holds_alternative<FunctionCall>(_expr))
-		if (auto const* dialect = dynamic_cast<EVMDialect const*>(&_dialect))
-			if (auto const* builtin = resolveBuiltinFunctionForEVM(std::get<FunctionCall>(_expr).functionName, *dialect))
-				if (builtin->instruction)
-					return std::make_pair(*builtin->instruction, &std::get<FunctionCall>(_expr).arguments);
+		if (auto const* builtin = resolveBuiltinFunction(std::get<FunctionCall>(_expr).functionName))
+			if (builtin->instruction)
+				return std::make_pair(*builtin->instruction, &std::get<FunctionCall>(_expr).arguments);
 
 	return {};
 }
@@ -166,7 +165,7 @@ bool Pattern::matches(
 	}
 	else if (m_kind == PatternKind::Operation)
 	{
-		auto instrAndArgs = SimplificationRules::instructionAndArguments(_dialect, *expr);
+		auto instrAndArgs = SimplificationRules::instructionAndArguments(*expr);
 		if (!instrAndArgs || m_instruction != instrAndArgs->first)
 			return false;
 		assertThrow(m_arguments.size() == instrAndArgs->second->size(), OptimizerException, "");

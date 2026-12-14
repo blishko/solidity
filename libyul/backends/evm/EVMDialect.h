@@ -69,8 +69,6 @@ public:
 
 	std::optional<BuiltinHandle> findBuiltin(std::string_view _name) const override;
 
-	BuiltinFunctionForEVM const& builtin(BuiltinHandle const& _handle) const override { return EVMBuiltins::builtin(_handle); }
-
 	bool reservedIdentifier(std::string_view _name) const override;
 
 	std::optional<BuiltinHandle> discardFunctionHandle() const override { return m_discardFunction; }

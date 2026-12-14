@@ -26,6 +26,7 @@
 #include <libyul/AST.h>
 #include <libyul/Dialect.h>
 #include <libyul/Utilities.h>
+#include <libyul/backends/evm/EVMBuiltins.h>
 
 #include <libevmasm/SemanticInformation.h>
 
@@ -79,7 +80,7 @@ void SideEffectsCollector::operator()(FunctionCall const& _functionCall)
 	ASTWalker::operator()(_functionCall);
 
 	FunctionHandle functionHandle = functionNameToHandle(_functionCall.functionName);
-	if (BuiltinFunction const* builtin = resolveBuiltinFunction(_functionCall.functionName, m_dialect))
+	if (BuiltinFunction const* builtin = resolveBuiltinFunction(_functionCall.functionName))
 		m_sideEffects += builtin->sideEffects;
 	else if (m_functionSideEffects && m_functionSideEffects->count(functionHandle))
 		m_sideEffects += m_functionSideEffects->at(functionHandle);
@@ -112,15 +113,12 @@ void MSizeFinder::operator()(FunctionCall const& _functionCall)
 {
 	ASTWalker::operator()(_functionCall);
 
-	if (BuiltinFunction const* builtin = resolveBuiltinFunction(_functionCall.functionName, m_dialect))
+	if (BuiltinFunction const* builtin = resolveBuiltinFunction(_functionCall.functionName))
 		if (builtin->isMSize)
 			m_msizeFound = true;
 }
 
-std::map<FunctionHandle, SideEffects> SideEffectsPropagator::sideEffects(
-	Dialect const& _dialect,
-	CallGraph const& _directCallGraph
-)
+std::map<FunctionHandle, SideEffects> SideEffectsPropagator::sideEffects(CallGraph const& _directCallGraph)
 {
 	// Any loop currently makes a function non-movable, because
 	// it could be a non-terminating loop.
@@ -156,7 +154,7 @@ std::map<FunctionHandle, SideEffects> SideEffectsPropagator::sideEffects(
 			if (sideEffects == SideEffects::worst())
 				return;
 			if (BuiltinHandle const* builtinHandle = std::get_if<BuiltinHandle>(&_function))
-				sideEffects += _dialect.builtin(*builtinHandle).sideEffects;
+				sideEffects += EVMBuiltins::builtin(*builtinHandle).sideEffects;
 			else
 			{
 				if (ret.count(_function))
@@ -238,7 +236,7 @@ bool TerminationFinder::containsNonContinuingFunctionCall(Expression const& _exp
 			if (containsNonContinuingFunctionCall(arg))
 				return true;
 
-		if (BuiltinFunction const* builtin = resolveBuiltinFunction(functionCall->functionName, m_dialect))
+		if (BuiltinFunction const* builtin = resolveBuiltinFunction(functionCall->functionName))
 			return !builtin->controlFlowSideEffects.canContinue;
 
 		yulAssert(std::holds_alternative<Identifier>(functionCall->functionName));

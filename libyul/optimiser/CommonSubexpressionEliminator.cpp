@@ -30,6 +30,7 @@
 #include <libyul/AST.h>
 #include <libyul/Dialect.h>
 #include <libyul/Utilities.h>
+#include <libyul/backends/evm/EVMBuiltins.h>
 
 using namespace solidity;
 using namespace solidity::yul;
@@ -39,7 +40,7 @@ void CommonSubexpressionEliminator::run(OptimiserStepContext& _context, Block& _
 {
 	CommonSubexpressionEliminator cse{
 		_context.dialect,
-		SideEffectsPropagator::sideEffects(_context.dialect, CallGraphGenerator::callGraph(_ast))
+		SideEffectsPropagator::sideEffects(CallGraphGenerator::callGraph(_ast))
 	};
 	cse(_ast);
 }
@@ -72,7 +73,7 @@ void CommonSubexpressionEliminator::visit(Expression& _e)
 	{
 		FunctionCall& funCall = std::get<FunctionCall>(_e);
 
-		if (BuiltinFunction const* builtin = resolveBuiltinFunction(funCall.functionName, m_dialect))
+		if (BuiltinFunction const* builtin = resolveBuiltinFunction(funCall.functionName))
 		{
 			for (size_t i = funCall.arguments.size(); i > 0; i--)
 				// We should not modify function arguments that have to be literals

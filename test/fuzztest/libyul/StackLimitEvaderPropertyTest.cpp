@@ -262,7 +262,7 @@ struct BoundedInterpreter
 		std::visit(util::GenericVisitor{
 			[&](BuiltinName const& _builtin)
 			{
-				yulAssert(call->arguments.size() == dialect.builtin(_builtin.handle).numParameters);
+				yulAssert(call->arguments.size() == EVMBuiltins::builtin(_builtin.handle).numParameters);
 				// Argument evaluation order does not matter, the subset's expressions are effect-free.
 				if (_builtin.handle == mstore)
 					writeWord(evaluate(call->arguments.front(), _environment), evaluate(call->arguments.back(), _environment));
@@ -307,7 +307,7 @@ struct BoundedInterpreter
 		if (auto const* call = std::get_if<FunctionCall>(&_expression))
 			if (auto const* builtin = std::get_if<BuiltinName>(&call->functionName))
 			{
-				yulAssert(call->arguments.size() == dialect.builtin(builtin->handle).numParameters);
+				yulAssert(call->arguments.size() == EVMBuiltins::builtin(builtin->handle).numParameters);
 				std::vector<u256> const results =
 					call->arguments |
 					ranges::views::transform([&](Expression const& _expr) { return evaluate(_expr, _environment); }) |

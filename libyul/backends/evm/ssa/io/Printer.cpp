@@ -72,7 +72,7 @@ void printBuiltinOperands(
 )
 {
 	auto const& payload = _cfg.builtinPayload(_id);
-	auto const& builtin = _cfg.evmDialect.builtin(payload.builtin);
+	auto const& builtin = EVMBuiltins::builtin(payload.builtin);
 
 	_out << fmt::format("{} @{}", Keyword::Builtin, builtin.name);
 

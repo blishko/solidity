@@ -56,7 +56,7 @@ public:
 		static std::set<std::string_view> const accessBuiltins{
 			"sload", "sstore", "mload", "mstore", "mstore8", "tload", "tstore", "keccak256"
 		};
-		if (accessBuiltins.contains(resolveFunctionName(_call.functionName, m_dialect)))
+		if (accessBuiltins.contains(resolveFunctionName(_call.functionName)))
 			for (auto const& argument: _call.arguments)
 				if (auto const* identifier = std::get_if<Identifier>(&argument))
 					accessArguments.insert(identifier->name);
@@ -76,7 +76,7 @@ public:
 		DataFlowAnalyzer(
 			_dialect,
 			MemoryAndStorage::Analyze,
-			SideEffectsPropagator::sideEffects(_dialect, CallGraphGenerator::callGraph(_ast))
+			SideEffectsPropagator::sideEffects(CallGraphGenerator::callGraph(_ast))
 		),
 		m_accessArguments(std::move(_accessArguments))
 	{}

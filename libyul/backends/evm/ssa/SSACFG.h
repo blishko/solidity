@@ -452,7 +452,7 @@ public:
 		case InstOpcode::Call:
 			return callPayload(_op).numReturns;
 		case InstOpcode::BuiltinCall:
-			return evmDialect.builtin(builtinPayload(_op).builtin).numReturns;
+			return EVMBuiltins::builtin(builtinPayload(_op).builtin).numReturns;
 		case InstOpcode::MemoryGuard:
 			return 1;
 		default:

@@ -26,6 +26,7 @@
 #include <libyul/Dialect.h>
 #include <libyul/Exceptions.h>
 #include <libyul/Utilities.h>
+#include <libyul/backends/evm/EVMBuiltins.h>
 #include <libsolutil/CommonData.h>
 #include <libsolutil/UTF8.h>
 
@@ -89,7 +90,7 @@ Json AsmJsonConverter::operator()(BuiltinName const& _node) const
 {
 	// represents BuiltinName also with YulIdentifier node type to avoid a breaking change in the JSON interface
 	Json ret = createAstNode(originLocationOf(_node), nativeLocationOf(_node), "YulIdentifier");
-	ret["name"] = m_dialect.builtin(_node.handle).name;
+	ret["name"] = EVMBuiltins::builtin(_node.handle).name;
 	return ret;
 }
 
