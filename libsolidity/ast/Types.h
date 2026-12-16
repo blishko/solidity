@@ -918,6 +918,9 @@ public:
 	unsigned memoryStride() const { return isByteArrayOrString() ? 1 : m_baseType->memoryHeadSize(); }
 	/// The offset to advance in storage to move from one array element to the next.
 	unsigned storageStride() const { return isByteArrayOrString() ? 1 : m_baseType->storageBytes(); }
+	/// @returns true if more than one element fits into a storage slot. Elements then share slots
+	/// and can start at a non-zero offset within their slot.
+	bool elementsShareStorageSlot() const { return storageStride() <= 16; }
 
 	void clearCache() const override;
 
