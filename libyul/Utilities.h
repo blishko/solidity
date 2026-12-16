@@ -44,6 +44,9 @@ bool validStringLiteral(Literal const& _literal);
 bool validNumberLiteral(Literal const& _literal);
 bool validBoolLiteral(Literal const& _literal);
 
+/// @returns a number literal with the value zero.
+Literal zeroLiteral();
+
 /// Produces a string representation of a Literal instance.
 /// @param _literal the Literal to be formatted
 /// @param _validated whether the Literal was already validated, i.e., assumptions are asserted in the method

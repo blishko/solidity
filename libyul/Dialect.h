@@ -36,8 +36,6 @@ namespace solidity::yul
 {
 
 enum class LiteralKind;
-class LiteralValue;
-struct Literal;
 
 struct BuiltinFunction
 {
@@ -80,8 +78,6 @@ public:
 	virtual std::optional<BuiltinHandle> storageStoreFunctionHandle() const { return std::nullopt; }
 	virtual std::optional<BuiltinHandle> storageLoadFunctionHandle() const { return std::nullopt; }
 	virtual std::optional<BuiltinHandle> hashFunctionHandle() const { return std::nullopt; }
-
-	Literal zeroLiteral() const;
 
 	Dialect() = default;
 	virtual ~Dialect() = default;

@@ -25,7 +25,6 @@ add_library(yul
 	ControlFlowSideEffects.h
 	ControlFlowSideEffectsCollector.cpp
 	ControlFlowSideEffectsCollector.h
-	Dialect.cpp
 	Dialect.h
 	Exceptions.h
 	FunctionReferenceResolver.cpp

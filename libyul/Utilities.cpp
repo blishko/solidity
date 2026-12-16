@@ -129,6 +129,11 @@ LiteralValue solidity::yul::valueOfLiteral(std::string_view const _literal, Lite
 	util::unreachable();
 }
 
+Literal solidity::yul::zeroLiteral()
+{
+	return {langutil::DebugData::create(), LiteralKind::Number, LiteralValue(0, std::nullopt)};
+}
+
 std::string solidity::yul::formatLiteral(solidity::yul::Literal const& _literal, bool const _validated)
 {
 	if (_validated)

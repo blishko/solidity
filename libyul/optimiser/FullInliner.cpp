@@ -33,6 +33,7 @@
 #include <libyul/Exceptions.h>
 #include <libyul/AST.h>
 #include <libyul/Dialect.h>
+#include <libyul/Utilities.h>
 
 #include <libsolutil/CommonData.h>
 #include <libsolutil/Visitor.h>
@@ -313,7 +314,7 @@ std::vector<Statement> InlineModifier::performInline(Statement& _statement, Func
 		if (_value)
 			varDecl.value = std::make_unique<Expression>(std::move(*_value));
 		else
-			varDecl.value = std::make_unique<Expression>(m_dialect.zeroLiteral());
+			varDecl.value = std::make_unique<Expression>(zeroLiteral());
 		newStatements.emplace_back(std::move(varDecl));
 	};
 

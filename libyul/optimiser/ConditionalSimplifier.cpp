@@ -20,16 +20,16 @@
 #include <libyul/AST.h>
 #include <libyul/optimiser/NameCollector.h>
 #include <libyul/ControlFlowSideEffectsCollector.h>
+#include <libyul/Utilities.h>
 #include <libsolutil/CommonData.h>
 
 using namespace solidity;
 using namespace solidity::yul;
 using namespace solidity::util;
 
-void ConditionalSimplifier::run(OptimiserStepContext& _context, Block& _ast)
+void ConditionalSimplifier::run(OptimiserStepContext&, Block& _ast)
 {
 	ConditionalSimplifier{
-		_context.dialect,
 		ControlFlowSideEffectsCollector{_ast}.functionSideEffectsNamed()
 	}(_ast);
 }
@@ -83,7 +83,7 @@ void ConditionalSimplifier::operator()(Block& _block)
 						Assignment{
 							debugData,
 							{Identifier{debugData, condition}},
-							std::make_unique<Expression>(m_dialect.zeroLiteral())
+							std::make_unique<Expression>(zeroLiteral())
 						}
 					);
 				}
