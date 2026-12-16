@@ -22,38 +22,14 @@
 #pragma once
 
 #include <libyul/Builtins.h>
-#include <libyul/ControlFlowSideEffects.h>
 #include <libyul/Exceptions.h>
-#include <libyul/SideEffects.h>
 #include <libyul/YulString.h>
 
 #include <optional>
-#include <string>
 #include <string_view>
-#include <vector>
 
 namespace solidity::yul
 {
-
-enum class LiteralKind;
-
-struct BuiltinFunction
-{
-	std::string name;
-	size_t numParameters;
-	size_t numReturns;
-	SideEffects sideEffects;
-	ControlFlowSideEffects controlFlowSideEffects;
-	/// If true, this is the msize instruction or might contain it.
-	bool isMSize = false;
-	/// Must be empty or the same length as the arguments.
-	/// If set at index i, the i'th argument has to be a literal which means it can't be moved to variables.
-	std::vector<std::optional<LiteralKind>> literalArguments{};
-	std::optional<LiteralKind> literalArgument(size_t i) const
-	{
-		return literalArguments.empty() ? std::nullopt : literalArguments.at(i);
-	}
-};
 
 class Dialect
 {

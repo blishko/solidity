@@ -74,7 +74,7 @@ struct MiniEVMInterpreter
 
 	u256 operator()(FunctionCall const& _funCall)
 	{
-		BuiltinFunctionForEVM const* builtin = resolveBuiltinFunction(_funCall.functionName);
+		BuiltinFunction const* builtin = resolveBuiltinFunction(_funCall.functionName);
 		yulAssert(builtin, "Expected builtin function.");
 		yulAssert(builtin->instruction, "Expected EVM instruction.");
 		return eval(*builtin->instruction, _funCall.arguments);

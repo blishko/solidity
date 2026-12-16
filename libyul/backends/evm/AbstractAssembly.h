@@ -50,7 +50,7 @@ namespace solidity::yul
 {
 struct Identifier;
 struct BuiltinContext;
-struct BuiltinFunctionForEVM;
+struct BuiltinFunction;
 
 ///
 /// Interface for emitting EVM assembly: instructions, labels, jumps, sub-assemblies and data
@@ -97,7 +97,7 @@ public:
 	/// to be on stack in reverse order (i.e. right-most argument pushed first).
 	/// Expects the caller to set the source location.
 	virtual void appendBuiltinCall(
-		BuiltinFunctionForEVM const& _builtin,
+		BuiltinFunction const& _builtin,
 		FunctionCall const& _call,
 		BuiltinContext& _context
 	) = 0;

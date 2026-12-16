@@ -68,7 +68,7 @@ bool yul::isRestrictedIdentifier(Dialect const& _dialect, std::string_view const
 
 std::optional<evmasm::Instruction> yul::toEVMInstruction(FunctionName const& _name)
 {
-	if (BuiltinFunctionForEVM const* builtin = resolveBuiltinFunction(_name))
+	if (BuiltinFunction const* builtin = resolveBuiltinFunction(_name))
 		return builtin->instruction;
 	return std::nullopt;
 }

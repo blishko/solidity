@@ -72,7 +72,7 @@ void NoOutputAssembly::appendVerbatim(bytes, size_t _arguments, size_t _returnVa
 	m_stackHeight += static_cast<int>(_returnVariables) - static_cast<int>(_arguments);
 }
 
-void NoOutputAssembly::appendBuiltinCall(BuiltinFunctionForEVM const& _builtin, FunctionCall const&, BuiltinContext&)
+void NoOutputAssembly::appendBuiltinCall(BuiltinFunction const& _builtin, FunctionCall const&, BuiltinContext&)
 {
 	// No code is generated, only the arguments that are not literals are replaced by the return values.
 	for (size_t i = 0; i < _builtin.numParameters; ++i)

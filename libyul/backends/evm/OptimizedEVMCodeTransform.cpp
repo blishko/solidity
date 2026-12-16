@@ -138,7 +138,7 @@ void OptimizedEVMCodeTransform::operator()(CFG::BuiltinCall const& _call)
 	{
 		m_assembly.setSourceLocation(originLocationOf(_call));
 		m_assembly.appendBuiltinCall(
-			static_cast<BuiltinFunctionForEVM const&>(_call.builtin.get()),
+			static_cast<BuiltinFunction const&>(_call.builtin.get()),
 			_call.functionCall,
 			m_builtinContext
 		);

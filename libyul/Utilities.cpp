@@ -264,11 +264,11 @@ std::string_view yul::resolveFunctionName(FunctionHandle const& _functionHandle)
 	return std::visit(visitor, _functionHandle);
 }
 
-BuiltinFunctionForEVM const* yul::resolveBuiltinFunction(FunctionName const& _functionName)
+BuiltinFunction const* yul::resolveBuiltinFunction(FunctionName const& _functionName)
 {
 	GenericVisitor visitor{
-		[&](Identifier const&) -> BuiltinFunctionForEVM const* { return nullptr; },
-		[&](BuiltinName const& _builtin) -> BuiltinFunctionForEVM const* { return &EVMBuiltins::builtin(_builtin.handle); }
+		[&](Identifier const&) -> BuiltinFunction const* { return nullptr; },
+		[&](BuiltinName const& _builtin) -> BuiltinFunction const* { return &EVMBuiltins::builtin(_builtin.handle); }
 	};
 	return std::visit(visitor, _functionName);
 }

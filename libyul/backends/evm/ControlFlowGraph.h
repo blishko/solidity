@@ -23,7 +23,7 @@
 
 #include <libyul/AST.h>
 #include <libyul/AsmAnalysisInfo.h>
-#include <libyul/Dialect.h>
+#include <libyul/backends/evm/EVMBuiltins.h>
 #include <libyul/Exceptions.h>
 #include <libyul/Scope.h>
 

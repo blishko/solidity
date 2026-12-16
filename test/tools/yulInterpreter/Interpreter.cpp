@@ -315,7 +315,7 @@ void ExpressionEvaluator::operator()(FunctionCall const& _funCall)
 
 	if (EVMDialect const* dialect = dynamic_cast<EVMDialect const*>(&m_dialect))
 	{
-		if (BuiltinFunctionForEVM const* fun = resolveBuiltinFunction(_funCall.functionName))
+		if (BuiltinFunction const* fun = resolveBuiltinFunction(_funCall.functionName))
 		{
 			EVMInstructionInterpreter interpreter(dialect->evmVersion(), m_state, m_disableMemoryTrace);
 

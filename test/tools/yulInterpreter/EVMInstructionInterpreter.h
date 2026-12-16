@@ -39,7 +39,7 @@ enum class Instruction: uint8_t;
 namespace solidity::yul
 {
 class YulString;
-struct BuiltinFunctionForEVM;
+struct BuiltinFunction;
 }
 
 namespace solidity::yul::test
@@ -102,7 +102,7 @@ public:
 	u256 eval(evmasm::Instruction _instruction, std::vector<u256> const& _arguments);
 	/// Evaluate builtin function
 	u256 evalBuiltin(
-		BuiltinFunctionForEVM const& _fun,
+		BuiltinFunction const& _fun,
 		std::vector<Expression> const& _arguments,
 		std::vector<u256> const& _evaluatedArguments
 	);

@@ -30,7 +30,7 @@
 namespace solidity::yul
 {
 
-struct BuiltinFunctionForEVM;
+struct BuiltinFunction;
 
 std::string reindent(std::string const& _code);
 
@@ -91,7 +91,7 @@ struct SwitchCaseCompareByLiteralValue
 std::string_view resolveFunctionName(FunctionName const& _functionName);
 std::string_view resolveFunctionName(FunctionHandle const& _functionHandle);
 
-BuiltinFunctionForEVM const* resolveBuiltinFunction(FunctionName const& _functionName);
+BuiltinFunction const* resolveBuiltinFunction(FunctionName const& _functionName);
 FunctionHandle functionNameToHandle(FunctionName const& _functionName);
 
 }

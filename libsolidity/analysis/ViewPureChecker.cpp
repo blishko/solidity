@@ -64,7 +64,7 @@ public:
 	}
 	void operator()(yul::FunctionCall const& _funCall)
 	{
-		if (yul::BuiltinFunctionForEVM const* builtin = resolveBuiltinFunction(_funCall.functionName))
+		if (yul::BuiltinFunction const* builtin = resolveBuiltinFunction(_funCall.functionName))
 			if (builtin->instruction)
 				checkInstruction(nativeLocationOf(_funCall), *builtin->instruction);
 

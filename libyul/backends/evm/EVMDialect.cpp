@@ -156,13 +156,13 @@ std::set<std::string, std::less<>> createReservedIdentifiers(langutil::EVMVersio
 	return reserved;
 }
 
-std::vector<BuiltinFunctionForEVM const*> createDialectBuiltins(
-	std::vector<std::tuple<EVMBuiltins::Scopes, BuiltinFunctionForEVM>> const& _allBuiltins,
+std::vector<BuiltinFunction const*> createDialectBuiltins(
+	std::vector<std::tuple<EVMBuiltins::Scopes, BuiltinFunction>> const& _allBuiltins,
 	langutil::EVMVersion const _evmVersion,
 	bool const _objectAccess
 )
 {
-	std::vector<BuiltinFunctionForEVM const*> builtins;
+	std::vector<BuiltinFunction const*> builtins;
 	builtins.reserve(_allBuiltins.size());
 
 	for (auto const& [scopes, builtin]: _allBuiltins)

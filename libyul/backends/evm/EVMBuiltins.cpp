@@ -40,7 +40,7 @@ std::tuple<size_t, size_t> constexpr verbatimIndexToArgsAndRets(size_t _index)
 	return std::make_tuple(_index - numRets * EVMBuiltins::verbatimMaxInputSlots, numRets);
 }
 
-BuiltinFunctionForEVM createFunction(
+BuiltinFunction createFunction(
 	std::string const& _name,
 	size_t _params,
 	size_t _returns,
@@ -52,7 +52,7 @@ BuiltinFunctionForEVM createFunction(
 {
 	yulAssert(_literalArguments.size() == _params || _literalArguments.empty(), "");
 
-	BuiltinFunctionForEVM f;
+	BuiltinFunction f;
 	f.name = _name;
 	f.numParameters = _params;
 	f.numReturns = _returns;
@@ -65,10 +65,10 @@ BuiltinFunctionForEVM createFunction(
 	return f;
 }
 
-BuiltinFunctionForEVM instructionBuiltin(evmasm::Instruction const& _instruction, langutil::EVMVersion const& _evmVersion)
+BuiltinFunction instructionBuiltin(evmasm::Instruction const& _instruction, langutil::EVMVersion const& _evmVersion)
 {
 	evmasm::InstructionInfo const info = evmasm::instructionInfo(_instruction, _evmVersion);
-	BuiltinFunctionForEVM f;
+	BuiltinFunction f;
 	f.name = util::toLower(info.name);
 	f.numParameters = static_cast<size_t>(info.args);
 	f.numReturns = static_cast<size_t>(info.ret);
@@ -88,7 +88,7 @@ BuiltinFunctionForEVM instructionBuiltin(evmasm::Instruction const& _instruction
 	return f;
 }
 
-BuiltinFunctionForEVM linkersymbolBuiltin()
+BuiltinFunction linkersymbolBuiltin()
 {
 	return createFunction(
 		"linkersymbol",
@@ -105,7 +105,7 @@ BuiltinFunctionForEVM linkersymbolBuiltin()
 	);
 }
 
-BuiltinFunctionForEVM memoryguardBuiltin()
+BuiltinFunction memoryguardBuiltin()
 {
 	return createFunction(
 		"memoryguard",
@@ -123,7 +123,7 @@ BuiltinFunctionForEVM memoryguardBuiltin()
 	);
 }
 
-BuiltinFunctionForEVM datasizeBuiltin()
+BuiltinFunction datasizeBuiltin()
 {
 	return createFunction(
 		"datasize",
@@ -152,7 +152,7 @@ BuiltinFunctionForEVM datasizeBuiltin()
 	);
 }
 
-BuiltinFunctionForEVM dataoffsetBuiltin()
+BuiltinFunction dataoffsetBuiltin()
 {
 	return createFunction("dataoffset", 1, 1, SideEffects{}, ControlFlowSideEffects{}, {LiteralKind::String}, [](
 		FunctionCall const& _call,
@@ -177,7 +177,7 @@ BuiltinFunctionForEVM dataoffsetBuiltin()
 	});
 }
 
-BuiltinFunctionForEVM datacopyBuiltin()
+BuiltinFunction datacopyBuiltin()
 {
 	return createFunction(
 		"datacopy",
@@ -196,7 +196,7 @@ BuiltinFunctionForEVM datacopyBuiltin()
 	);
 }
 
-BuiltinFunctionForEVM setimmutableBuiltin()
+BuiltinFunction setimmutableBuiltin()
 {
 	return createFunction(
 		"setimmutable",
@@ -227,7 +227,7 @@ BuiltinFunctionForEVM setimmutableBuiltin()
 	);
 }
 
-BuiltinFunctionForEVM loadimmutableBuiltin()
+BuiltinFunction loadimmutableBuiltin()
 {
 	return createFunction(
 		"loadimmutable",
@@ -284,7 +284,7 @@ EVMBuiltins::EVMBuiltins()
 	}
 }
 
-std::vector<std::tuple<EVMBuiltins::Scopes, BuiltinFunctionForEVM>> const& EVMBuiltins::functions()
+std::vector<std::tuple<EVMBuiltins::Scopes, BuiltinFunction>> const& EVMBuiltins::functions()
 {
 	return instance().m_scopesAndFunctions;
 }
@@ -299,21 +299,21 @@ BuiltinHandle EVMBuiltins::verbatimHandle(size_t _arguments, size_t _returnVaria
 	return {verbatimIndex};
 }
 
-BuiltinFunctionForEVM const& EVMBuiltins::builtin(BuiltinHandle const& _handle)
+BuiltinFunction const& EVMBuiltins::builtin(BuiltinHandle const& _handle)
 {
 	EVMBuiltins const& builtins = instance();
 	if (_handle.id < verbatimIDOffset)
 	{
 		auto& verbatimFunction = builtins.m_verbatimFunctions[_handle.id];
 		if (!verbatimFunction)
-			verbatimFunction = std::make_unique<BuiltinFunctionForEVM>(
+			verbatimFunction = std::make_unique<BuiltinFunction>(
 				std::apply(createVerbatimFunction, verbatimIndexToArgsAndRets(_handle.id))
 			);
 		return *verbatimFunction;
 	}
 
 	yulAssert(_handle.id - verbatimIDOffset < builtins.m_scopesAndFunctions.size());
-	return std::get<BuiltinFunctionForEVM>(builtins.m_scopesAndFunctions[_handle.id - verbatimIDOffset]);
+	return std::get<BuiltinFunction>(builtins.m_scopesAndFunctions[_handle.id - verbatimIDOffset]);
 }
 
 EVMBuiltins const& EVMBuiltins::instance()
@@ -322,9 +322,9 @@ EVMBuiltins const& EVMBuiltins::instance()
 	return builtins;
 }
 
-BuiltinFunctionForEVM EVMBuiltins::createVerbatimFunction(size_t const _arguments, size_t const _returnVariables)
+BuiltinFunction EVMBuiltins::createVerbatimFunction(size_t const _arguments, size_t const _returnVariables)
 {
-	BuiltinFunctionForEVM builtinFunction = createFunction(
+	BuiltinFunction builtinFunction = createFunction(
 		"verbatim_" + std::to_string(_arguments) + "i_" + std::to_string(_returnVariables) + "o",
 		1 + _arguments,
 		_returnVariables,

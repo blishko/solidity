@@ -20,7 +20,9 @@
 
 #include <libyul/backends/evm/AbstractAssembly.h>
 
+#include <libyul/ControlFlowSideEffects.h>
 #include <libyul/Dialect.h>
+#include <libyul/SideEffects.h>
 
 #include <array>
 #include <bitset>
@@ -28,12 +30,14 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <string>
 #include <tuple>
 #include <vector>
 
 namespace solidity::yul
 {
 
+enum class LiteralKind;
 class Object;
 
 /// Context used during code generation.
@@ -44,8 +48,22 @@ struct BuiltinContext
 	std::map<std::string, AbstractAssembly::SubID> subIDs;
 };
 
-struct BuiltinFunctionForEVM: public BuiltinFunction
+struct BuiltinFunction
 {
+	std::string name;
+	size_t numParameters;
+	size_t numReturns;
+	SideEffects sideEffects;
+	ControlFlowSideEffects controlFlowSideEffects;
+	/// If true, this is the msize instruction or might contain it.
+	bool isMSize = false;
+	/// Must be empty or the same length as the arguments.
+	/// If set at index i, the i'th argument has to be a literal which means it can't be moved to variables.
+	std::vector<std::optional<LiteralKind>> literalArguments{};
+	std::optional<LiteralKind> literalArgument(size_t i) const
+	{
+		return literalArguments.empty() ? std::nullopt : literalArguments.at(i);
+	}
 	std::optional<evmasm::Instruction> instruction;
 	/// Function to generate code for the given function call and append it to the abstract
 	/// assembly. Expects all non-literal arguments of the call to be on stack in reverse order
@@ -97,13 +115,13 @@ public:
 	static size_t constexpr verbatimMaxOutputSlots = 100;
 
 	/// @returns all builtins except for the verbatim ones, together with their scopes.
-	static std::vector<std::tuple<Scopes, BuiltinFunctionForEVM>> const& functions();
+	static std::vector<std::tuple<Scopes, BuiltinFunction>> const& functions();
 	/// @returns the handle of the builtin at @a _index of functions().
 	static BuiltinHandle handle(size_t _index) { return {verbatimIDOffset + _index}; }
 	/// @returns the handle of the verbatim builtin with the given numbers of arguments and return variables.
 	static BuiltinHandle verbatimHandle(size_t _arguments, size_t _returnVariables);
 	/// @returns the builtin @a _handle refers to.
-	static BuiltinFunctionForEVM const& builtin(BuiltinHandle const& _handle);
+	static BuiltinFunction const& builtin(BuiltinHandle const& _handle);
 
 	static SideEffects sideEffectsOfInstruction(evmasm::Instruction _instruction);
 
@@ -117,11 +135,11 @@ private:
 
 	EVMBuiltins();
 	static EVMBuiltins const& instance();
-	static BuiltinFunctionForEVM createVerbatimFunction(size_t _arguments, size_t _returnVariables);
+	static BuiltinFunction createVerbatimFunction(size_t _arguments, size_t _returnVariables);
 
-	std::vector<std::tuple<Scopes, BuiltinFunctionForEVM>> m_scopesAndFunctions;
+	std::vector<std::tuple<Scopes, BuiltinFunction>> m_scopesAndFunctions;
 	/// Verbatim builtins, created on first use.
-	std::array<std::unique_ptr<BuiltinFunctionForEVM>, verbatimIDOffset> mutable m_verbatimFunctions{};
+	std::array<std::unique_ptr<BuiltinFunction>, verbatimIDOffset> mutable m_verbatimFunctions{};
 };
 
 }

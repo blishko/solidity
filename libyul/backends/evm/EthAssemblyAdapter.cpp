@@ -100,7 +100,7 @@ void EthAssemblyAdapter::appendVerbatim(bytes _data, size_t _arguments, size_t _
 }
 
 void EthAssemblyAdapter::appendBuiltinCall(
-	BuiltinFunctionForEVM const& _builtin,
+	BuiltinFunction const& _builtin,
 	FunctionCall const& _call,
 	BuiltinContext& _context
 )
