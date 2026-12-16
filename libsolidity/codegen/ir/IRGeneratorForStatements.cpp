@@ -2354,9 +2354,16 @@ void IRGeneratorForStatements::endVisit(IndexAccess const& _indexAccess)
 				("index", indexExpression)
 				.render();
 
+				// An element that does not share its slot always starts at offset 0
+				// (see storageArrayIndexAccessFunction). A static offset lets the optimizer
+				// drop the read of the old slot value when the element is written.
+				std::variant<std::string, unsigned> lvalueOffset = offset;
+				if (!arrayType.elementsShareStorageSlot())
+					lvalueOffset = 0u;
+
 				setLValue(_indexAccess, IRLValue{
 					*_indexAccess.annotation().type,
-					IRLValue::Storage{slot, offset}
+					IRLValue::Storage{slot, lvalueOffset}
 				});
 
 				break;
